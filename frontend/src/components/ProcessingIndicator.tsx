@@ -1,0 +1,1 @@
+export function ProcessingIndicator(){return <div className="processing" role="status" aria-live="polite"><div className="progress"><span/></div><div><strong>Reading evidence…</strong><p>Detecting the plate, extracting metadata, and preparing results.</p></div></div>}

@@ -1,0 +1,10 @@
+body{background:var(--surface)}
+#root{min-height:100vh;background:var(--bg)}
+.topbar{padding-inline:max(20px,calc((100vw - 1120px)/2))}
+main{width:min(calc(100% - 32px),1120px);padding-top:40px}
+.intro{max-width:620px;margin-bottom:24px}.intro h1{font-size:2rem;margin-bottom:10px}.intro p{font-size:15px;line-height:1.55;color:var(--muted);margin:0}
+.capture{max-width:760px}.review-notes{border:1px solid var(--border);border-radius:10px;background:var(--warning-bg);color:oklch(.35 .07 75);padding:0 14px}.review-notes summary,.metadata-details summary,.optional-results summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:13px}.review-notes summary svg{width:18px}.review-notes ul{margin:0 0 14px;padding-left:26px;font-size:13px;line-height:1.5}
+.metadata-details summary,.optional-results summary{justify-content:space-between}.metadata-details summary span{font-size:11px;color:var(--muted);font-weight:600}.metadata-details[open] summary{margin-bottom:14px}.optional-results p{color:var(--muted);font-size:13px}.results-head{padding:0}.results-head>div{display:block}.results{gap:16px}.new-capture{max-width:320px;align-self:flex-start}
+.primary,.secondary{transition:background-color 180ms cubic-bezier(.25,1,.5,1),transform 180ms cubic-bezier(.25,1,.5,1)}.primary:active,.secondary:active{transform:translateY(1px)}.secondary:hover{background:var(--pale)}
+@media(min-width:800px){.results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.results-head,.review-notes,.new-capture{grid-column:1/-1}.result-section.images{grid-column:2;grid-row:3 / span 2}.metadata-details{grid-column:1}.image-pair{grid-template-columns:1fr}.image-pair img{height:230px}.capture{padding:24px}.dropzone,.empty-upload{min-height:300px}.has-image>img{height:340px}}
+@media(max-width:520px){main{width:min(calc(100% - 24px),1120px);padding-top:24px}.intro h1{font-size:1.75rem}.intro{margin-bottom:20px}.actions{flex-direction:column}.secondary{width:100%}.new-capture{max-width:none}.connection{font-size:12px}.connection svg{width:16px}}

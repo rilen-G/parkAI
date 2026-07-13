@@ -1,0 +1,107 @@
+html,
+body {
+  min-height: 100%;
+  background: oklch(0.12 0.008 240);
+}
+
+#root {
+  width: min(100%, 430px);
+  min-height: 100vh;
+  margin-inline: auto;
+  background: var(--bg);
+  overflow: clip;
+}
+
+.topbar {
+  width: 100%;
+  height: 64px;
+  padding-inline: 14px;
+}
+
+main {
+  width: calc(100% - 24px);
+  padding-top: 26px;
+}
+
+.intro h1 {
+  font-size: 1.9rem;
+}
+
+.capture,
+.result-section {
+  padding: 16px;
+}
+
+.dropzone,
+.empty-upload {
+  min-height: 225px;
+}
+
+.has-image > img {
+  height: 250px;
+}
+
+.actions,
+.coordinates {
+  flex-direction: column;
+}
+
+.secondary {
+  width: 100%;
+}
+
+.image-pair,
+.metadata-grid,
+.confidence-grid {
+  grid-template-columns: 1fr;
+}
+
+.image-pair img {
+  height: 240px;
+}
+
+.coordinates,
+.results-head {
+  align-items: flex-start;
+}
+
+.record-id {
+  margin-top: 7px;
+}
+
+@media (min-width: 431px) {
+  body {
+    padding: 18px;
+    background: radial-gradient(
+      circle at 50% 38%,
+      oklch(0.18 0.012 240) 0%,
+      oklch(0.12 0.008 240) 72%
+    );
+  }
+
+  #root {
+    min-height: calc(100vh - 36px);
+    border-radius: 20px;
+    box-shadow: 0 4px 8px oklch(0.04 0 0 / 0.38);
+  }
+
+  .connection {
+    font-size: 0;
+  }
+
+  .connection svg {
+    width: 20px;
+  }
+}
+
+@media (max-width: 430px) {
+  html,
+  body {
+    background: var(--bg);
+  }
+
+  #root {
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

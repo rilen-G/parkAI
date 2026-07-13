@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+data/uploads/*
+data/plate_crops/*
+data/annotated/*
+data/records/*
+!data/**/.gitkeep
+*.tmp
