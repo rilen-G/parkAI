@@ -54,7 +54,7 @@ button.brand-lockup { padding: 0; border: 0; background: transparent; }
 .connection.offline { color: var(--error); }
 .user-chip { width: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--lime); color: #26320c; font-weight: 900; }
 
-.bottom-nav { position: relative; z-index: 50; flex: none; width: auto; min-height: 78px; display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 18px 18px; padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); border: 1px solid rgba(211,219,232,.9); border-radius: 25px; background: rgba(255,255,255,.96); box-shadow: 0 8px 18px rgba(23,34,59,.14); backdrop-filter: blur(20px); }
+.bottom-nav { position: relative; z-index: 50; flex: none; width: auto; min-height: 78px; display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 18px 18px; padding: 9px 10px; border: 1px solid rgba(211,219,232,.9); border-radius: 25px; background: rgba(255,255,255,.96); box-shadow: 0 8px 18px rgba(23,34,59,.14); backdrop-filter: blur(20px); }
 .bottom-nav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 5px; border: 0; border-radius: 17px; background: transparent; color: #6b7890; font-size: .69rem; font-weight: 800; }
 .bottom-nav button svg { width: 23px; height: 23px; stroke-width: 2; }
 .bottom-nav button.active { color: var(--signal); background: var(--sky); }
@@ -220,7 +220,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .signout-button:hover { background: var(--error-pale); }
 .signout-button svg { width: 18px; }
 
-.auth-screen { min-height: calc(100svh - 34px); display: flex; flex-direction: column; padding: 26px 22px 24px; background: var(--paper); }
+.auth-screen { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior-y: contain; padding: 26px 22px 24px; background: var(--paper); -ms-overflow-style: none; scrollbar-width: none; }
+.auth-screen::-webkit-scrollbar { display: none; }
 .auth-story { display: flex; flex-direction: column; align-items: flex-start; }
 .auth-story .brand-lockup { margin-bottom: 24px; }
 .auth-illustration { position: relative; width: 100%; height: 155px; display: grid; place-items: center; margin-bottom: 22px; overflow: hidden; border-radius: 24px; background: var(--sky); }
@@ -253,7 +254,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 
 @media (max-width: 480px) {
   #root { width: 100%; height: 100svh; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
-  .bottom-nav { margin: 0 15px max(12px, env(safe-area-inset-bottom)); }
+  .bottom-nav { margin: 0 15px calc(10px + env(safe-area-inset-bottom)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
