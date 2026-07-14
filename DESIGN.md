@@ -1,25 +1,60 @@
-# Design System
+# Design system
 
 ## Direction
 
-Daylight field instrument: a pure white working surface, deep blue-black text, calm cobalt actions, and restrained semantic colors. Mobile-first and camera-first, with practical density and progressive disclosure for results.
+ParkSight is a friendly field scanner: practical enough for evidence work, warm enough to feel personal. The app always renders as a phone-sized product, including on desktop.
 
-## Color
+## Signature
 
-All application colors are expressed in OKLCH. Primary cobalt anchors actions and selection. Neutral surfaces stay untinted for maximum outdoor legibility. Status colors are always paired with text or icons.
+The recognizable element is the cobalt focus frame around the image surface. Four scanner corners appear on capture and account artwork, tying the brand directly to the act of bringing a plate into focus. Lime is reserved for the camera cue and small personal moments such as the user avatar.
+
+## Color tokens
+
+- Ink — `#17223B`: primary text and license-plate framing
+- Signal — `#1F64F2`: actions, selection, focus frame
+- Signal deep — `#174BC3`: active action state
+- Sky — `#EDF3FF`: selected navigation and calm information surfaces
+- Lime — `#DAFA76`: friendly capture cue and avatar
+- Paper — `#FFFFFF`: phone workspace
+- Mist — `#F4F6FA`: upload, form, and empty-state surfaces
+- Line — `#DFE5EE`: quiet component boundaries
+
+Status colors are always paired with text or an icon.
 
 ## Typography
 
-Use Inter when available and the system sans-serif stack as fallback. Keep a compact product scale, tabular figures for coordinates and confidence, balanced headings, and comfortable body leading.
+- **Fredoka 600/700:** brand, page titles, section headings, and recognized plate emphasis. Its rounded construction makes the product friendly without making evidence copy playful.
+- **Nunito 400/600/700/800:** body copy, forms, controls, metadata, and utility labels. It remains readable at compact phone sizes.
+
+Font files are bundled through `@fontsource`; the interface does not depend on a remote font service.
 
 ## Layout
 
-Mobile-first single-column capture workflow. On desktop, use a centered workspace up to 1120px and a two-column result review so imagery and plate data can be compared without excessive scrolling. Phones remain edge-to-edge. Respect safe-area insets. Minimum touch target is 44px.
+- Maximum app width: 430 px.
+- Desktop: centered phone shell with a 34 px outer radius and restrained shadow.
+- Phone: edge-to-edge, full-height shell with no decorative outer chrome.
+- Content padding: 20 px, reduced to 15 px on very narrow devices.
+- Persistent bottom navigation: `Scan`, `History`, `Settings`, matching the supplied mobile reference.
+- Bottom spacing accounts for navigation and safe-area insets.
 
 ## Components
 
-One consistent button and input vocabulary; 14px maximum panel radius; borders without wide decorative shadows. The upload surface becomes the selected-image preview. Loading uses a progress rail and status copy. Empty and warning states explain the next action.
+- Upload surface with four focus corners and a lime camera cue.
+- Cobalt primary buttons and bordered secondary buttons.
+- Result cards with progressive disclosure for warnings and metadata.
+- History rows with thumbnail, timestamp, readable plate text, and short record ID.
+- Settings cards for account identity, display name, privacy, and sign out.
+- Account screen with a license-plate-shaped illustration and segmented sign-in/create-account control.
 
-## Motion
+## Interaction
 
-State transitions use 180–220ms ease-out motion. No decorative entrance choreography. Reduced motion disables nonessential transitions.
+- Keep the primary scan action directly under the image.
+- Scroll to a completed result after processing.
+- Keep the bottom navigation available while moving between the three top-level views.
+- Reuse the same result component for a fresh scan and a reopened history item.
+- Use 180 ms state transitions; avoid decorative entrance sequences.
+- Disable nonessential motion when `prefers-reduced-motion` is active.
+
+## Content voice
+
+Use short active instructions from the person's perspective: “Scan this photo,” “Start a scan,” and “Save name.” Errors state what happened and what action to take. Empty history invites the first scan instead of presenting a dead end.

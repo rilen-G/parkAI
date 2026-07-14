@@ -1,41 +1,66 @@
 # Product
 
-## Register
+## Product name
 
-product
+ParkSight
 
 ## Platform
 
-web
+Phone-first Progressive Web App. Desktop browsers intentionally show the same centered, narrow phone experience instead of expanding into a dashboard.
 
 ## Users
 
-Parking enforcement or field personnel using a phone outdoors. Their primary job is to capture or select vehicle evidence, process it quickly, and review plate, location, metadata, and real model results without navigating a complex dashboard.
+Anyone who needs to scan a license plate and retain a private record. Each person has an email/password account and can access only their own scan history.
 
-## Product Purpose
+## Product purpose
 
-Turn a phone photo into a locally persisted evidence record using license-plate detection, OCR, EXIF/GPS extraction, mapping, and optional user-supplied parking-violation models. Success means the camera-to-result path remains clear, reliable, and usable in bright outdoor conditions.
+Turn a phone photo into a traceable license-plate record, save it to the signed-in person's history, and make that evidence easy to reopen later. A successful flow is: sign in, photograph, scan, review, and find again.
+
+## Core journeys
+
+### Account access
+
+- Create an account with name, email, and password.
+- Confirm email when required by the Supabase project.
+- Return to an existing account by signing in.
+- Update the display name or sign out from Settings.
+
+### Scan
+
+- Take or select a photo.
+- Validate type and size before upload.
+- Process only with a valid signed-in session.
+- Review plate detection, OCR confidence, annotated evidence, image metadata, and location.
+- Save structured results and private image assets under the verified user ID.
+
+### History
+
+- Show newest scans first.
+- Display date, plate text when readable, and an evidence thumbnail.
+- Reopen the complete result.
+- Explain the empty state and route directly back to Scan.
 
 ## Positioning
 
-A practical, transparent field tool that reports only what the configured models and source image can support.
+A friendly, trustworthy pocket scanner that remembers what its owner has seen. It reports only what the configured models and source image support.
 
-## Brand Personality
+## Brand personality
 
-Professional, clear, and trustworthy. The interface should feel calm and direct under time pressure.
+Focused, reassuring, and approachable. The interface should remain legible outdoors and calm under time pressure without feeling institutional.
 
-## Anti-references
+## Product principles
 
-Avoid playful styling, futuristic or neon aesthetics, decorative analytics dashboards, excessive cards, and cluttered information density.
+- Keep the app phone-shaped everywhere.
+- Make Scan, History, and Settings reachable with one thumb.
+- Tie ownership to the verified session on the server and in database policies.
+- Treat empty, warning, and offline states as clear next-step guidance.
+- Never imply a parking violation unless a genuine configured model produced it.
+- Prefer progressive disclosure for technical evidence details.
 
-## Design Principles
+## Privacy promise
 
-- Put capture first and keep the primary workflow obvious.
-- Make system state and limitations explicit; never imply unsupported conclusions.
-- Optimize for one-handed outdoor use with large targets and strong contrast.
-- Reveal detailed evidence progressively after processing.
-- Use familiar controls and restrained motion so the tool disappears into the task.
+Every detection row has a required `user_id`. RLS restricts reads to `auth.uid()`, Storage files live under an owner-prefixed path, and the browser receives only short-lived signed URLs. The service-role key remains backend-only.
 
-## Accessibility & Inclusion
+## Accessibility
 
-Target WCAG 2.1 AA, visible keyboard focus, reduced-motion support, non-color status cues, readable outdoor contrast, and touch targets of at least 44 by 44 pixels.
+Target WCAG 2.1 AA, 44 px minimum touch targets, visible focus, non-color status labels, reduced-motion support, semantic form labels, and strong daylight contrast.

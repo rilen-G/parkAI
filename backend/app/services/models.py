@@ -7,12 +7,70 @@ from ..schemas import Box, Detection
 def normalize_ocr(text: str | None) -> str:
     return re.sub(r"[^A-Z0-9]", "", (text or "").upper())
 
+
+def plate_candidate_score(item: dict) -> float | None:
+    """Score likely plate text while rejecting labels and cross-line OCR joins."""
+    text = normalize_ocr(item.get("text"))
+    if not 4 <= len(text) <= 8:
+        return None
+
+    confidence = float(item.get("confidence", 0))
+    has_letters = any(char.isalpha() for char in text)
+    has_digits = any(char.isdigit() for char in text)
+    # Most plates contain a mixture of letters and digits. This is a ranking
+    # preference, rather than a hard rule, so valid all-letter/number plates
+    # can still be selected when they are the best readable candidate.
+    format_bonus = 3.0 if has_letters and has_digits else 1.0 if has_digits else 0.0
+    return confidence * 10 + len(text) + format_bonus
+
+
 def select_ocr_candidate(candidates: list[dict]) -> tuple[str | None, float | None]:
-    valid = [item for item in candidates if len(normalize_ocr(item.get("text"))) >= 3]
+    valid = [(item, plate_candidate_score(item)) for item in candidates]
+    valid = [(item, score) for item, score in valid if score is not None]
     if not valid:
         return None, None
-    best = max(valid, key=lambda item: (float(item.get("confidence", 0)) * min(len(normalize_ocr(item.get("text"))), 10), len(normalize_ocr(item.get("text")))))
+    best, _ = max(valid, key=lambda pair: pair[1])
     return str(best["text"]), float(best["confidence"])
+
+
+def line_candidates(results: list) -> list[dict]:
+    """Join EasyOCR words only when they occupy the same visual text row."""
+    words = []
+    for box, text, confidence in results:
+        cleaned = normalize_ocr(str(text))
+        if not cleaned:
+            continue
+        xs = [float(point[0]) for point in box]
+        ys = [float(point[1]) for point in box]
+        words.append({
+            "text": cleaned,
+            "confidence": float(confidence),
+            "x1": min(xs),
+            "x2": max(xs),
+            "center_y": (min(ys) + max(ys)) / 2,
+            "height": max(1.0, max(ys) - min(ys)),
+        })
+
+    lines: list[list[dict]] = []
+    for word in sorted(words, key=lambda item: item["center_y"]):
+        for line in lines:
+            line_center = sum(item["center_y"] for item in line) / len(line)
+            line_height = max(item["height"] for item in line)
+            tolerance = max(line_height, word["height"]) * 0.55
+            if abs(word["center_y"] - line_center) <= tolerance:
+                line.append(word)
+                break
+        else:
+            lines.append([word])
+
+    candidates = []
+    for line in lines:
+        ordered = sorted(line, key=lambda item: item["x1"])
+        candidates.append({
+            "text": "".join(item["text"] for item in ordered),
+            "confidence": sum(item["confidence"] for item in ordered) / len(ordered),
+        })
+    return candidates
 
 class ModelRegistry:
     def __init__(self, plate_path: Path, model_dir: Path, threshold: float):
@@ -57,11 +115,6 @@ class ModelRegistry:
             for box, text, conf in results:
                 cleaned = normalize_ocr(str(text))
                 if cleaned: candidates.append({"text": cleaned, "confidence": float(conf)})
-            if len(results) > 1:
-                ordered = sorted(results, key=lambda item: min(point[0] for point in item[0]))
-                combined = normalize_ocr("".join(str(item[1]) for item in ordered))
-                if combined:
-                    confidence = sum(float(item[2]) for item in ordered) / len(ordered)
-                    candidates.append({"text": combined, "confidence": confidence})
+            candidates.extend(line_candidates(results))
         text, confidence = select_ocr_candidate(candidates)
         return text, confidence, candidates

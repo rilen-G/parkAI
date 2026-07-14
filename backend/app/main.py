@@ -2,7 +2,7 @@ import io, logging, time, uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageDraw, ImageEnhance, ImageOps, UnidentifiedImageError
 from .config import settings
 from .schemas import HealthResponse, PlateResult, Processing, ProcessResponse, ViolationResult
+from .auth import require_user
 from .services.exif import extract_metadata
 from .services.models import ModelRegistry, normalize_ocr
 from .services.persistence import persist_supabase, save_record
@@ -43,7 +44,7 @@ def health():
         ocr_available=registry.reader is not None,supabase_enabled=settings.enable_supabase,violation_model_count=len(registry.violations),warnings=registry.warnings)
 
 @app.post("/api/process-image",response_model=ProcessResponse)
-async def process_image(image: UploadFile=File(...)):
+async def process_image(image: UploadFile=File(...), user=Depends(require_user)):
     started=time.perf_counter(); allowed={"image/jpeg":{".jpg",".jpeg"},"image/png":{".png"}}
     suffix=Path(image.filename or "").suffix.lower()
     if image.content_type not in allowed or suffix not in allowed.get(image.content_type,set()):
@@ -96,6 +97,6 @@ async def process_image(image: UploadFile=File(...)):
     payload=result.model_dump(); payload["created_at"]=datetime.now(timezone.utc).isoformat()
     files={"original":original_path,"annotated":annotated_path};
     if crop_path: files["crop"]=crop_path
-    persist_supabase(settings,payload,files,warnings); payload["warnings"]=warnings
+    persist_supabase(settings,payload,files,warnings,str(user.id)); payload["warnings"]=warnings
     save_record(settings.data_dir/"records"/f"{record_id}.json",payload)
     return ProcessResponse(**payload)

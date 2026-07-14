@@ -1,0 +1,78 @@
+import { evidenceBucket, supabase } from './supabase'
+import type { Result } from '../types/detection'
+import type { DetectionRow, HistoryItem } from '../types/history'
+
+const historyColumns = [
+  'id', 'user_id', 'original_image_path', 'annotated_image_path', 'plate_crop_path',
+  'plate_text_raw', 'plate_text_clean', 'plate_detection_confidence', 'ocr_confidence',
+  'captured_at', 'latitude', 'longitude', 'exif_metadata', 'violations', 'model_results',
+  'warnings', 'processed_at',
+].join(',')
+
+function resultFromRow(row: DetectionRow, urls: Map<string, string>): Result {
+  const metadata = {
+    ...row.exif_metadata,
+    captured_at: row.captured_at ?? row.exif_metadata?.captured_at ?? null,
+    latitude: row.latitude,
+    longitude: row.longitude,
+    gps_available: row.latitude != null && row.longitude != null,
+  }
+  return {
+    id: row.id,
+    status: 'completed',
+    original_image_url: urls.get(row.original_image_path) || '',
+    annotated_image_url: row.annotated_image_path ? urls.get(row.annotated_image_path) || '' : '',
+    plate: {
+      found: row.plate_detection_confidence != null,
+      raw_text: row.plate_text_raw,
+      clean_text: row.plate_text_clean,
+      ocr_confidence: row.ocr_confidence,
+      detection_confidence: row.plate_detection_confidence,
+      bounding_box: null,
+      crop_url: row.plate_crop_path ? urls.get(row.plate_crop_path) || null : null,
+      detections: [],
+    },
+    metadata,
+    violations: row.violations,
+    processing: row.model_results,
+    warnings: row.warnings || [],
+  }
+}
+
+export async function getHistory(): Promise<HistoryItem[]> {
+  const { data, error } = await supabase
+    .from('detections')
+    .select(historyColumns)
+    .order('processed_at', { ascending: false })
+    .limit(100)
+  if (error) throw error
+
+  const rows = (data || []) as unknown as DetectionRow[]
+  const paths = [...new Set(rows.flatMap(row => [
+    row.original_image_path,
+    row.annotated_image_path,
+    row.plate_crop_path,
+  ]).filter((path): path is string => Boolean(path)))]
+
+  const urls = new Map<string, string>()
+  if (paths.length) {
+    const { data: signed, error: signedError } = await supabase.storage
+      .from(evidenceBucket)
+      .createSignedUrls(paths, 60 * 60)
+    if (signedError) throw signedError
+    signed?.forEach(item => {
+      if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl)
+    })
+  }
+
+  return rows.map(row => {
+    const result = resultFromRow(row, urls)
+    return {
+      id: row.id,
+      processedAt: row.processed_at,
+      plateText: row.plate_text_clean,
+      thumbnailUrl: result.annotated_image_url || result.original_image_url || null,
+      result,
+    }
+  })
+}

@@ -1,13 +1,23 @@
-import { useEffect, useState } from 'react'
-import { CloudOff, Info, ShieldCheck } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { CloudOff, Info, ScanLine, ShieldCheck } from 'lucide-react'
 import { getHealth, processImage } from './services/api'
+import { supabase } from './services/supabase'
 import type { Health, Result } from './types/detection'
+import { AuthScreen } from './components/AuthScreen'
+import { BottomNavigation, type AppTab } from './components/BottomNavigation'
 import { ImageUploader } from './components/ImageUploader'
 import { ProcessingIndicator } from './components/ProcessingIndicator'
-import { PlateResult } from './components/PlateResult'
-import { MetadataResult } from './components/MetadataResult'
+
+const HistoryView = lazy(() => import('./components/HistoryView').then(module => ({ default: module.HistoryView })))
+const ResultDetail = lazy(() => import('./components/ResultDetail').then(module => ({ default: module.ResultDetail })))
+const SettingsView = lazy(() => import('./components/SettingsView').then(module => ({ default: module.SettingsView })))
 
 export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [sessionLoading, setSessionLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<AppTab>('scan')
+  const [historyVersion, setHistoryVersion] = useState(0)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -15,8 +25,25 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [health, setHealth] = useState<Health | null>(null)
 
-  useEffect(() => { getHealth().then(setHealth).catch(() => setHealth(null)) }, [])
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setSessionLoading(false)
+    })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession)
+      setSessionLoading(false)
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => { if (session) getHealth().then(setHealth).catch(() => setHealth(null)) }, [session])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+
+  const displayName = useMemo(() => {
+    const value = session?.user.user_metadata.display_name
+    return typeof value === 'string' && value.trim() ? value.trim() : session?.user.email?.split('@')[0] || 'there'
+  }, [session])
 
   const select = (next: File) => {
     setError(null); setResult(null)
@@ -25,40 +52,58 @@ export default function App() {
     if (preview) URL.revokeObjectURL(preview)
     setFile(next); setPreview(URL.createObjectURL(next))
   }
+
   const reset = () => {
     if (preview) URL.revokeObjectURL(preview)
     setFile(null); setPreview(null); setResult(null); setError(null)
+    requestAnimationFrame(() => document.getElementById('scan-start')?.scrollIntoView({ behavior: 'smooth' }))
   }
+
   const process = async () => {
-    if (!file) return
+    if (!file || !session) return
     setBusy(true); setError(null)
     try {
-      setResult(await processImage(file))
-      setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }), 50)
+      const nextResult = await processImage(file, session.access_token)
+      setResult(nextResult)
+      setHistoryVersion(value => value + 1)
+      setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }), 80)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Processing failed.')
     } finally { setBusy(false) }
   }
 
-  return <>
-    <header className="topbar">
-      <a className="brand" href="#top"><span>PS</span><div><strong>ParkSight</strong><small>Plate reader</small></div></a>
-      <span className={`connection ${health ? 'online' : 'offline'}`}>{health ? <ShieldCheck /> : <CloudOff />}{health ? 'Ready' : 'Offline'}</span>
+  const changeTab = (tab: AppTab) => {
+    setActiveTab(tab)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  if (sessionLoading) return <main className="app-loading"><span className="brand-mark"><ScanLine /></span><span className="spinner dark" /><p>Opening ParkSight…</p></main>
+  if (!session) return <AuthScreen />
+
+  const initial = displayName.charAt(0).toUpperCase()
+
+  return <div className="app-shell">
+    <header className="app-topbar">
+      <button className="brand-lockup compact" onClick={() => changeTab('scan')} aria-label="ParkSight scan home"><span className="brand-mark"><ScanLine /></span><span>ParkSight</span></button>
+      <div className="topbar-actions">
+        <span className={`connection ${health ? 'online' : 'offline'}`} title={health ? 'Scan service ready' : 'Scan service offline'}>{health ? <ShieldCheck /> : <CloudOff />}<span>{health ? 'Ready' : 'Offline'}</span></span>
+        <button className="user-chip" onClick={() => changeTab('settings')} aria-label="Open account settings">{initial}</button>
+      </div>
     </header>
-    <main id="top">
-      <section className="intro"><h1>Read a license plate</h1><p>Take or choose a clear vehicle photo. ParkSight detects the plate and reads its text.</p></section>
-      {health && (!health.plate_model_loaded || !health.ocr_available) && <div className="alert warning"><Info /><span>{!health.plate_model_loaded ? 'License detection is unavailable. Check the backend model setup.' : 'OCR is unavailable. Detection will still run, but plate text cannot be read.'}</span></div>}
-      <ImageUploader file={file} preview={preview} processing={busy} onFile={select} onProcess={process} onReset={reset} error={error} />
-      {busy && <ProcessingIndicator />}
-      {result && <div id="results" className="results">
-        <div className="results-head"><div><h2>Result</h2><p>Processed in {(result.processing.processing_time_ms / 1000).toFixed(1)} seconds · ID {result.id.slice(0, 8)}</p></div></div>
-        {result.warnings.length > 0 && <details className="review-notes"><summary><Info /> Review {result.warnings.length} note{result.warnings.length === 1 ? '' : 's'}</summary><ul>{result.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
-        <PlateResult result={result} />
-        <MetadataResult metadata={result.metadata} />
-        {result.violations.available && <details className="result-section optional-results"><summary>Additional model results</summary><p>{result.violations.message}</p></details>}
-        <button className="primary new-capture" onClick={reset}>Scan another image</button>
-      </div>}
+
+    <main className="app-main">
+      <Suspense fallback={<div className="view-loading" role="status"><span className="spinner dark" />Opening view…</div>}>
+      {activeTab === 'scan' && <section className="view scan-view" id="scan-start" aria-labelledby="scan-title">
+        <header className="scan-intro"><h1 id="scan-title">Bring the plate<br />into focus.</h1><p>Take a clear photo with the whole plate in view. We’ll save the result to your history.</p></header>
+        {health && (!health.plate_model_loaded || !health.ocr_available) && <div className="alert warning"><Info /><span>{!health.plate_model_loaded ? 'License detection is unavailable. Check the backend model setup.' : 'OCR is unavailable. Detection will still run, but plate text cannot be read.'}</span></div>}
+        <ImageUploader file={file} preview={preview} processing={busy} onFile={select} onProcess={process} onReset={reset} error={error} />
+        {busy && <ProcessingIndicator />}
+        {result && <ResultDetail result={result} onNewScan={reset} />}
+      </section>}
+      {activeTab === 'history' && <HistoryView refreshKey={historyVersion} onScan={() => changeTab('scan')} />}
+      {activeTab === 'settings' && <SettingsView user={session.user} />}
+      </Suspense>
     </main>
-    <footer>Images are processed by your configured backend. Always verify OCR text against the photo.</footer>
-  </>
+    <BottomNavigation active={activeTab} onChange={changeTab} />
+  </div>
 }

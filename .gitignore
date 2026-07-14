@@ -1,10 +1,13 @@
 .env
+.env.local
+.env.*.local
 .venv/
 __pycache__/
 .pytest_cache/
 *.py[cod]
 node_modules/
 frontend/dist/
+frontend/.env.local
 *.tsbuildinfo
 data/uploads/*
 data/plate_crops/*
