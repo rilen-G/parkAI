@@ -63,23 +63,10 @@ button.brand-lockup { min-height: 44px; align-items: center; justify-content: ce
 .scan-intro > p:last-child, .view-header > div > p:last-child { max-width: 36ch; margin: 14px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
 
 .capture { display: flex; flex-direction: column; gap: 12px; }
-.photo-picker { position: relative; }
 .dropzone { position: relative; width: 100%; min-height: 286px; display: block; overflow: hidden; padding: 0; border: 1px solid #d8e0ec; border-radius: 24px; background: var(--mist); color: var(--ink); text-align: left; cursor: pointer; isolation: isolate; transition: border-color 180ms ease, background-color 180ms ease; }
 .dropzone:hover { border-color: #9ab8f9; background: var(--sky); }
-.dropzone:focus-visible { outline: 3px solid rgba(31,100,242,.28); outline-offset: 3px; }
-.source-input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
-.photo-source-menu { position: absolute; z-index: 20; right: 12px; bottom: 12px; left: 12px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--paper); box-shadow: 0 4px 8px rgba(23,34,59,.18); }
-.photo-source-heading { min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 4px; }
-.photo-source-heading > strong { font-size: .86rem; }
-.photo-source-heading button { width: 36px; min-height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--mist); color: var(--muted); }
-.photo-source-heading button:hover { background: var(--sky); color: var(--signal); }
-.photo-source-heading svg { width: 17px; }
-.photo-source-option { width: 100%; min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--mist); color: var(--ink); text-align: left; }
-.photo-source-option:hover { background: var(--sky); }
-.photo-source-option > svg { width: 22px; color: var(--signal); }
-.photo-source-option > span { display: flex; flex-direction: column; gap: 2px; }
-.photo-source-option strong { font-size: .76rem; }
-.photo-source-option small { color: var(--muted); font-size: .65rem; }
+.dropzone:focus-within { outline: 3px solid rgba(31,100,242,.28); outline-offset: 3px; }
+.photo-input { position: absolute; z-index: 10; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .focus-corner { position: absolute; z-index: 4; width: 32px; height: 32px; pointer-events: none; border-color: var(--signal); }
 .corner-tl { top: 15px; left: 15px; border-top: 4px solid var(--signal); border-left: 4px solid var(--signal); border-radius: 8px 0 0 0; }
 .corner-tr { top: 15px; right: 15px; border-top: 4px solid var(--signal); border-right: 4px solid var(--signal); border-radius: 0 8px 0 0; }
