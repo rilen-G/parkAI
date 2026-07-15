@@ -24,7 +24,7 @@ export function HistoryView({ refreshKey, onScan }: { refreshKey: number; onScan
   if (selected) return <ResultDetail result={selected.result} title={selected.plateText || 'Saved scan'} onBack={() => setSelected(null)} />
 
   return <section className="view history-view" aria-labelledby="history-title">
-    <header className="view-header"><div><p className="eyebrow">Only you can see this</p><h1 id="history-title">Scan history</h1><p>Reopen any photo and its plate details.</p></div><button className="round-button" onClick={load} aria-label="Refresh history"><RefreshCw /></button></header>
+    <header className="view-header"><h1 id="history-title">Scan History</h1><button className="round-button" onClick={load} aria-label="Refresh history"><RefreshCw /></button></header>
     {loading && <div className="history-loading" role="status"><span className="spinner dark" />Loading your scans…</div>}
     {error && <div className="empty-state"><Clock3 /><h2>History is taking a break</h2><p>{error}</p><button className="secondary" onClick={load}>Try again</button></div>}
     {!loading && !error && items.length === 0 && <div className="empty-state"><span className="empty-icon"><ScanLine /></span><h2>Your first scan will land here</h2><p>Take a photo now, then come back anytime to review it.</p><button className="primary" onClick={onScan}>Start a scan</button></div>}

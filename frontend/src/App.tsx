@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { CloudOff, Info, ScanLine, ShieldCheck } from 'lucide-react'
+import { CloudOff, Info, ShieldCheck } from 'lucide-react'
 import { getHealth, processImage } from './services/api'
 import { supabase } from './services/supabase'
 import type { Health, Result } from './types/detection'
@@ -77,14 +77,14 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  if (sessionLoading) return <main className="app-loading"><span className="brand-mark"><ScanLine /></span><span className="spinner dark" /><p>Opening ParkSight…</p></main>
+  if (sessionLoading) return <main className="app-loading"><span className="brand-lockup" aria-label="parkAI">park<span className="brand-ai">AI</span></span><span className="spinner dark" /><p>Opening parkAI…</p></main>
   if (!session) return <AuthScreen />
 
   const initial = displayName.charAt(0).toUpperCase()
 
   return <div className="app-shell">
     <header className="app-topbar">
-      <button className="brand-lockup compact" onClick={() => changeTab('scan')} aria-label="ParkSight scan home"><span className="brand-mark"><ScanLine /></span><span>ParkSight</span></button>
+      <button className="brand-lockup compact" onClick={() => changeTab('scan')} aria-label="parkAI scan home">park<span className="brand-ai">AI</span></button>
       <div className="topbar-actions">
         <span className={`connection ${health ? 'online' : 'offline'}`} title={health ? 'Scan service ready' : 'Scan service offline'}>{health ? <ShieldCheck /> : <CloudOff />}<span>{health ? 'Ready' : 'Offline'}</span></span>
         <button className="user-chip" onClick={() => changeTab('settings')} aria-label="Open account settings">{initial}</button>

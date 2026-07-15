@@ -2,7 +2,7 @@
 
 ## Product name
 
-ParkSight
+parkAI
 
 ## Platform
 
@@ -23,7 +23,7 @@ Turn a phone photo into a traceable license-plate record, save it to the signed-
 - Create an account with name, email, and password.
 - Confirm email when required by the Supabase project.
 - Return to an existing account by signing in.
-- Update the display name or sign out from Settings.
+- Review the signed-in identity or sign out from Settings.
 
 ### Scan
 

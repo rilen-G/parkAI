@@ -1,4 +1,4 @@
-# ParkSight implementation requirements
+# parkAI implementation requirements
 
 ## 1. Objective
 
@@ -36,7 +36,7 @@ Build a phone-first PWA where every person has an account, can scan a license-pl
 - Sign-up requires a display name, valid email, and password of at least eight characters.
 - The UI must explain that email confirmation may be required.
 - Sessions must persist and refresh through the Supabase client.
-- The Settings view must show the current identity, allow display-name updates, and support sign out.
+- The Settings view must show the current identity and support sign out.
 - User metadata may be used for display only, never authorization.
 
 ## 4. Authorization requirements

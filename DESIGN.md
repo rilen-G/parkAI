@@ -2,7 +2,7 @@
 
 ## Direction
 
-ParkSight is a friendly field scanner: practical enough for evidence work, warm enough to feel personal. The app always renders as a phone-sized product, including on desktop.
+parkAI is a friendly field scanner: practical enough for evidence work, warm enough to feel personal. The app always renders as a phone-sized product, including on desktop.
 
 ## Signature
 
@@ -39,12 +39,12 @@ Font files are bundled through `@fontsource`; the interface does not depend on a
 
 ## Components
 
-- Upload surface with four focus corners and a lime camera cue.
+- Upload surface with four focus corners and a lime camera cue; tapping it opens an in-place camera/gallery source chooser.
 - Cobalt primary buttons and bordered secondary buttons.
-- Result cards with progressive disclosure for warnings and metadata.
+- Result cards with progressive disclosure for warnings and an always-visible image metadata section.
 - History rows with thumbnail, timestamp, readable plate text, and short record ID.
-- Settings cards for account identity, display name, privacy, and sign out.
-- Account screen with a license-plate-shaped illustration and segmented sign-in/create-account control.
+- Settings cards for account identity and sign out.
+- Account screen with a centered text-only parkAI wordmark and compact white access panel on a calm sky-blue canvas.
 
 ## Interaction
 
@@ -57,4 +57,4 @@ Font files are bundled through `@fontsource`; the interface does not depend on a
 
 ## Content voice
 
-Use short active instructions from the person's perspective: “Scan this photo,” “Start a scan,” and “Save name.” Errors state what happened and what action to take. Empty history invites the first scan instead of presenting a dead end.
+Use short active instructions from the person's perspective: “Scan this photo” and “Start a scan.” Errors state what happened and what action to take. Empty history invites the first scan instead of presenting a dead end.

@@ -24,7 +24,7 @@ for folder in ("uploads","plate_crops","annotated","records"):
 async def lifespan(app: FastAPI):
     registry.load(); yield
 
-app=FastAPI(title="ParkSight API",version="1.0.0",lifespan=lifespan)
+app=FastAPI(title="parkAI API",version="1.0.0",lifespan=lifespan)
 app.add_middleware(CORSMiddleware,allow_origins=[settings.frontend_origin],allow_credentials=False,allow_methods=["GET","POST"],allow_headers=["*"])
 app.mount("/files/uploads",StaticFiles(directory=settings.data_dir/"uploads"),name="uploads")
 app.mount("/files/plate-crops",StaticFiles(directory=settings.data_dir/"plate_crops"),name="crops")

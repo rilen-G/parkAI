@@ -7,16 +7,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/icon.svg'],
       manifest: {
-        name: 'ParkSight — Private Plate History',
-        short_name: 'ParkSight',
+        name: 'parkAI — Private Plate History',
+        short_name: 'parkAI',
         description: 'Scan license plates and revisit your private history',
         theme_color: '#1f64f2',
         background_color: '#f5f7fb',
         display: 'standalone',
         start_url: '/',
-        icons: [{ src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
       workbox: { navigateFallback: '/index.html', globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
     }),
