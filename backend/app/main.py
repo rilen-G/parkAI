@@ -14,9 +14,10 @@ from .auth import require_user
 from .services.exif import extract_metadata
 from .services.models import ModelRegistry, normalize_ocr
 from .services.persistence import persist_supabase, save_record
+from .services.violation_rules import infer_violations
 
 log=logging.getLogger(__name__)
-registry=ModelRegistry(settings.model_path, settings.model_dir, settings.threshold)
+registry=ModelRegistry(settings.model_path, settings.component_model_path, settings.model_dir, settings.threshold, settings.component_threshold)
 for folder in ("uploads","plate_crops","annotated","records"):
     (settings.data_dir/folder).mkdir(parents=True,exist_ok=True)
 
@@ -41,7 +42,8 @@ async def http_error(_,exc):
 @app.get("/api/health",response_model=HealthResponse)
 def health():
     return HealthResponse(status="ok" if registry.plate else "degraded",plate_model_found=settings.model_path.exists(),plate_model_loaded=registry.plate is not None,
-        ocr_available=registry.reader is not None,supabase_enabled=settings.enable_supabase,violation_model_count=len(registry.violations),warnings=registry.warnings)
+        ocr_available=registry.reader is not None,component_model_found=settings.component_model_path.exists(),component_model_loaded=registry.component is not None,
+        supabase_enabled=settings.enable_supabase,violation_model_count=len(registry.violations)+(1 if registry.component else 0),warnings=registry.warnings)
 
 @app.post("/api/process-image",response_model=ProcessResponse)
 async def process_image(image: UploadFile=File(...), user=Depends(require_user)):
@@ -72,14 +74,42 @@ async def process_image(image: UploadFile=File(...), user=Depends(require_user))
         except Exception as exc: log.exception("OCR failed"); warnings.append(f"Plate detected, but OCR failed: {type(exc).__name__}")
         if not raw_text: warnings.append("A plate was detected, but no readable text was returned by OCR.")
     else: warnings.append("No license plate was detected in this image.")
-    violation_groups=[]
+    component_observations=[]; findings=[]; violation_groups=[]
+    if registry.component:
+        try:
+            component_observations=registry.detect_components(corrected)
+            findings=infer_violations(
+                component_observations,
+                sidewalk_overlap_threshold=settings.sidewalk_overlap_threshold,
+                pedestrian_lane_distance_threshold=settings.pedestrian_lane_distance_threshold,
+                no_parking_sign_distance_threshold=settings.no_parking_sign_distance_threshold,
+            )
+        except Exception as exc:
+            log.exception("Parking component inference failed")
+            warnings.append(f"Parking component inference failed: {type(exc).__name__}")
     for name,model in registry.violations.items():
         try:
             ds=registry.detect(model,corrected); violation_groups.append({"model":name,"detections":[d.model_dump() for d in ds]})
         except Exception as exc: warnings.append(f"Violation model {name} failed: {type(exc).__name__}")
-    message=("No parking-violation models are currently configured. Add trained .pt files to the models directory when they become available."
-        if not registry.violations else "Configured parking-violation models were run. Review their traceable model results below.")
-    violations=ViolationResult(available=bool(registry.violations),models_loaded=list(registry.violations),models_failed=registry.failed,detections=violation_groups,message=message)
+    models_loaded=([settings.component_model_path.name] if registry.component else [])+list(registry.violations)
+    available=bool(models_loaded)
+    if not available:
+        message="Parking analysis is unavailable until parkai_component_seg.pt is added to the models directory."
+    elif findings:
+        message="Potential violations were inferred from component masks and spatial rules. Review every finding before enforcement."
+    else:
+        message="The component model ran, but no configured spatial rule was triggered in this image."
+    violations=ViolationResult(
+        available=available,
+        model_name=settings.component_model_path.name if registry.component else None,
+        models_loaded=models_loaded,
+        models_failed=registry.failed,
+        components=[observation.detection for observation in component_observations],
+        findings=findings,
+        detections=violation_groups,
+        review_required=True,
+        message=message,
+    )
     annotated=corrected.copy(); draw=ImageDraw.Draw(annotated)
     for d in detections:
         b=d.bounding_box; width=5 if d is primary else 3; draw.rectangle((b.x1,b.y1,b.x2,b.y2),outline=(22,94,156),width=width)
@@ -89,11 +119,20 @@ async def process_image(image: UploadFile=File(...), user=Depends(require_user))
         for item in group["detections"]:
             b=item["bounding_box"]; color=colors[mi%len(colors)]; draw.rectangle((b["x1"],b["y1"],b["x2"],b["y2"]),outline=color,width=3)
             draw.text((b["x1"],max(0,b["y1"]-18)),f"{item['class_name']} {item['confidence']:.0%}",fill=color,stroke_width=2,stroke_fill="white")
+    component_colors={"vehicle":(31,111,235),"no_parking_sign":(215,54,70),"sidewalk":(235,151,40),"pedestrian_lane":(121,78,168)}
+    for observation in component_observations:
+        item=observation.detection; b=item.bounding_box; color=component_colors.get(item.class_name,(34,128,92))
+        draw.rectangle((b.x1,b.y1,b.x2,b.y2),outline=color,width=3)
+        draw.text((b.x1,max(0,b.y1-18)),f"{item.class_name} {item.confidence:.0%}",fill=color,stroke_width=2,stroke_fill="white")
+    for finding in findings:
+        b=finding.vehicle.bounding_box
+        draw.rectangle((b.x1,b.y1,b.x2,b.y2),outline=(190,35,50),width=6)
+        draw.text((b.x1,min(corrected.height-20,b.y2+3)),finding.label,fill=(190,35,50),stroke_width=2,stroke_fill="white")
     annotated_path=settings.data_dir/"annotated"/f"{record_id}.jpg"; annotated.save(annotated_path,quality=92)
     plate=PlateResult(found=bool(primary),raw_text=raw_text,clean_text=normalize_ocr(raw_text) or None,ocr_confidence=ocr_conf,
         detection_confidence=primary.confidence if primary else None,bounding_box=primary.bounding_box if primary else None,crop_url=crop_url,detections=detections,ocr_candidates=candidates)
     result=ProcessResponse(id=record_id,original_image_url=f"/files/uploads/{filename}",annotated_image_url=f"/files/annotated/{record_id}.jpg",plate=plate,metadata=metadata,
-        violations=violations,processing=Processing(device="cpu",processing_time_ms=int((time.perf_counter()-started)*1000)),warnings=warnings)
+        violations=violations,processing=Processing(component_model=settings.component_model_path.name if registry.component else None,device="cpu",processing_time_ms=int((time.perf_counter()-started)*1000)),warnings=warnings)
     payload=result.model_dump(); payload["created_at"]=datetime.now(timezone.utc).isoformat()
     files={"original":original_path,"annotated":annotated_path};
     if crop_path: files["crop"]=crop_path

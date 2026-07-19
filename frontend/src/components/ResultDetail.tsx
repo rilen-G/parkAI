@@ -2,6 +2,7 @@ import { ArrowLeft, Image as ImageIcon, Info } from 'lucide-react'
 import type { Result } from '../types/detection'
 import { MetadataResult } from './MetadataResult'
 import { PlateResult } from './PlateResult'
+import { ViolationResult } from './ViolationResult'
 
 export function ResultDetail({ result, title = 'Scan complete', onBack, onNewScan }: { result: Result; title?: string; onBack?: () => void; onNewScan?: () => void }) {
   return <section id="results" className="results" aria-labelledby="results-title">
@@ -12,8 +13,8 @@ export function ResultDetail({ result, title = 'Scan complete', onBack, onNewSca
     {result.annotated_image_url && <figure className="result-image"><img src={result.annotated_image_url} alt="Processed vehicle with detection overlays" /><figcaption><ImageIcon /> Processed evidence</figcaption></figure>}
     {result.warnings.length > 0 && <details className="review-notes"><summary><Info /> Review {result.warnings.length} note{result.warnings.length === 1 ? '' : 's'}</summary><ul>{result.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
     <PlateResult result={result} />
+    <ViolationResult violations={result.violations} />
     <MetadataResult metadata={result.metadata} />
-    {result.violations.available && <details className="result-section optional-results"><summary>Additional model results</summary><p>{result.violations.message}</p></details>}
     {onNewScan && <button className="secondary new-capture" onClick={onNewScan}>Scan another image</button>}
   </section>
 }

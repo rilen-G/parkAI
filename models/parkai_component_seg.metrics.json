@@ -1,0 +1,19 @@
+{
+  "base_model": "yolo11n-seg.pt",
+  "best_model": "/content/parkai_training/component_seg_v1/weights/best.pt",
+  "exported_model": "/content/drive/MyDrive/parkai_component_seg.pt",
+  "epochs_requested": 40,
+  "image_size": 640,
+  "seed": 42,
+  "test_metrics": {
+    "metrics/precision(B)": 0.30805914341733764,
+    "metrics/recall(B)": 0.21250080765006138,
+    "metrics/mAP50(B)": 0.24361079925092147,
+    "metrics/mAP50-95(B)": 0.15490815214567627,
+    "metrics/precision(M)": 0.2787749958034468,
+    "metrics/recall(M)": 0.1894020158945532,
+    "metrics/mAP50(M)": 0.19826352456438756,
+    "metrics/mAP50-95(M)": 0.11330436328910407,
+    "fitness": 0.2682125154347803
+  }
+}

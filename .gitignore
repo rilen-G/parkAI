@@ -14,4 +14,7 @@ data/plate_crops/*
 data/annotated/*
 data/records/*
 !data/**/.gitkeep
+datasets/parking_violations_ph/raw/images/*
+!datasets/parking_violations_ph/raw/images/.gitkeep
+datasets/parking_violations_ph/*_colab.zip
 *.tmp

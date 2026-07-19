@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Any
 from PIL import Image
 from ..schemas import Box, Detection
+from .violation_rules import ComponentObservation
 
 def normalize_ocr(text: str | None) -> str:
     return re.sub(r"[^A-Z0-9]", "", (text or "").upper())
@@ -73,16 +74,19 @@ def line_candidates(results: list) -> list[dict]:
     return candidates
 
 class ModelRegistry:
-    def __init__(self, plate_path: Path, model_dir: Path, threshold: float):
-        self.plate_path, self.model_dir, self.threshold = plate_path, model_dir, threshold
-        self.plate = None; self.reader = None; self.violations: dict[str, Any] = {}; self.failed: list[str] = []; self.warnings: list[str] = []
+    def __init__(self, plate_path: Path, component_path: Path, model_dir: Path, threshold: float, component_threshold: float):
+        self.plate_path, self.component_path, self.model_dir = plate_path, component_path, model_dir
+        self.threshold, self.component_threshold = threshold, component_threshold
+        self.plate = None; self.component = None; self.reader = None; self.violations: dict[str, Any] = {}; self.failed: list[str] = []; self.warnings: list[str] = []
     def load(self):
         try:
             from ultralytics import YOLO
             if self.plate_path.exists(): self.plate = YOLO(str(self.plate_path))
             else: self.warnings.append("License-plate model file is missing.")
+            if self.component_path.exists(): self.component = YOLO(str(self.component_path))
+            else: self.warnings.append("Parking component model file is missing.")
             for path in self.model_dir.glob("*.pt"):
-                if path.resolve() == self.plate_path.resolve(): continue
+                if path.resolve() in {self.plate_path.resolve(), self.component_path.resolve()}: continue
                 try: self.violations[path.name] = YOLO(str(path))
                 except Exception: self.failed.append(path.name)
         except Exception as exc: self.warnings.append(f"Model loading unavailable: {type(exc).__name__}")
@@ -101,6 +105,42 @@ class ModelRegistry:
             detections.append(Detection(class_id=cls, class_name=str(names.get(cls, cls) if isinstance(names,dict) else names[cls]), confidence=conf,
                 bounding_box=Box(x1=x1,y1=y1,x2=x2,y2=y2), image_width=image.width,image_height=image.height))
         return detections
+    def detect_components(self, image: Image.Image) -> list[ComponentObservation]:
+        if self.component is None:
+            return []
+        import numpy as np
+
+        result = self.component.predict(
+            image,
+            conf=self.component_threshold,
+            verbose=False,
+            retina_masks=True,
+        )[0]
+        names = result.names
+        mask_data = result.masks.data.cpu().numpy() if result.masks is not None else None
+        observations: list[ComponentObservation] = []
+        for index, box in enumerate(result.boxes):
+            class_id = int(box.cls[0]); confidence = float(box.conf[0]); x1, y1, x2, y2 = map(float, box.xyxy[0])
+            x1=max(0,min(image.width,int(x1))); y1=max(0,min(image.height,int(y1))); x2=max(0,min(image.width,int(x2))); y2=max(0,min(image.height,int(y2)))
+            if x2 <= x1 or y2 <= y1:
+                continue
+            class_name = str(names.get(class_id, class_id) if isinstance(names, dict) else names[class_id])
+            detection = Detection(
+                class_id=class_id,
+                class_name=class_name,
+                confidence=confidence,
+                bounding_box=Box(x1=x1, y1=y1, x2=x2, y2=y2),
+                image_width=image.width,
+                image_height=image.height,
+            )
+            mask = None
+            if mask_data is not None and index < len(mask_data):
+                mask = mask_data[index] > 0.5
+                if mask.shape != (image.height, image.width):
+                    mask_image = Image.fromarray(mask.astype(np.uint8) * 255)
+                    mask = np.array(mask_image.resize(image.size, Image.Resampling.NEAREST)) > 0
+            observations.append(ComponentObservation(detection=detection, mask=mask))
+        return observations
     def ocr(self, crop: Image.Image):
         if not self.reader: return None, None, []
         import cv2

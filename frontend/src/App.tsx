@@ -94,8 +94,8 @@ export default function App() {
     <main className="app-main">
       <Suspense fallback={<div className="view-loading" role="status"><span className="spinner dark" />Opening view…</div>}>
       {activeTab === 'scan' && <section className="view scan-view" id="scan-start" aria-labelledby="scan-title">
-        <header className="scan-intro"><h1 id="scan-title">Bring the plate<br />into focus.</h1><p>Take a clear photo with the whole plate in view. We’ll save the result to your history.</p></header>
-        {health && (!health.plate_model_loaded || !health.ocr_available) && <div className="alert warning"><Info /><span>{!health.plate_model_loaded ? 'License detection is unavailable. Check the backend model setup.' : 'OCR is unavailable. Detection will still run, but plate text cannot be read.'}</span></div>}
+        <header className="scan-intro"><h1 id="scan-title">Check the vehicle<br />and its parking context.</h1><p>Include the whole vehicle and nearby signs, sidewalk, or pedestrian lane. We’ll save the review to your history.</p></header>
+        {health && (!health.plate_model_loaded || !health.ocr_available || !health.component_model_loaded) && <div className="alert warning"><Info /><span>{!health.plate_model_loaded ? 'License detection is unavailable. Check the backend model setup.' : !health.ocr_available ? 'OCR is unavailable. Detection will still run, but plate text cannot be read.' : 'Parking analysis is unavailable until the trained component model is installed.'}</span></div>}
         <ImageUploader file={file} preview={preview} processing={busy} onFile={select} onProcess={process} onReset={reset} error={error} />
         {busy && <ProcessingIndicator />}
         {result && <ResultDetail result={result} onNewScan={reset} />}

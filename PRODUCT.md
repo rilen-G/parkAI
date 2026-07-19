@@ -14,7 +14,7 @@ Anyone who needs to scan a license plate and retain a private record. Each perso
 
 ## Product purpose
 
-Turn a phone photo into a traceable license-plate record, save it to the signed-in person's history, and make that evidence easy to reopen later. A successful flow is: sign in, photograph, scan, review, and find again.
+Turn a phone photo into a traceable license-plate and parking-context review, save it to the signed-in person's history, and make that evidence easy to reopen later. A successful flow is: sign in, photograph the whole scene, analyze, review, and find again.
 
 ## Core journeys
 
@@ -30,7 +30,7 @@ Turn a phone photo into a traceable license-plate record, save it to the signed-
 - Take or select a photo.
 - Validate type and size before upload.
 - Process only with a valid signed-in session.
-- Review plate detection, OCR confidence, annotated evidence, image metadata, and location.
+- Review plate detection, OCR confidence, parking-rule evidence, image metadata, and location.
 - Save structured results and private image assets under the verified user ID.
 
 ### History
@@ -55,6 +55,8 @@ Focused, reassuring, and approachable. The interface should remain legible outdo
 - Tie ownership to the verified session on the server and in database policies.
 - Treat empty, warning, and offline states as clear next-step guidance.
 - Never imply a parking violation unless a genuine configured model produced it.
+- Scope parking violations to no-parking zones, sidewalk parking, and parking
+  beside pedestrian lanes; parking-line violations are intentionally excluded.
 - Prefer progressive disclosure for technical evidence details.
 
 ## Privacy promise

@@ -125,7 +125,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .section-heading h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
 .status { padding: 6px 9px; border-radius: 999px; font-size: .65rem; font-weight: 900; white-space: nowrap; }
 .status.success { background: var(--success-pale); color: var(--success); }
+.status.danger { background: var(--error-pale); color: var(--error); }
 .status.neutral, .status.info { background: var(--mist); color: var(--muted); }
+.violation-results .section-heading p { margin: 3px 0 0; color: var(--muted); font-size: .68rem; }
+.model-message { display: flex; align-items: flex-start; gap: 11px; padding: 14px; border-radius: 14px; background: var(--mist); }
+.model-message > svg { width: 20px; flex: none; color: var(--muted); }
+.model-message.clear { background: var(--success-pale); }
+.model-message.clear > svg { color: var(--success); }
+.model-message strong { font-size: .79rem; }
+.model-message p { margin: 4px 0 0; color: var(--muted); font-size: .71rem; line-height: 1.5; }
+.violation-list { display: grid; gap: 10px; }
+.violation-card { display: flex; gap: 11px; padding: 13px; border: 1px solid #f5cbd2; border-radius: 15px; background: var(--error-pale); }
+.violation-icon { width: 34px; height: 34px; display: grid; place-items: center; flex: none; border-radius: 11px; background: #fff; color: var(--error); }
+.violation-icon svg { width: 18px; }
+.violation-card > div { min-width: 0; flex: 1; }
+.violation-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.violation-card-head strong { font-size: .78rem; }
+.violation-card-head span { color: var(--error); font-size: .69rem; font-weight: 900; }
+.violation-card p { margin: 5px 0 8px; color: #6f3540; font-size: .7rem; line-height: 1.45; }
+.violation-card small { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .62rem; font-weight: 800; text-transform: capitalize; }
+.violation-card small svg { width: 14px; }
+.model-footnote { margin: 12px 2px 0; color: var(--muted); font-size: .65rem; line-height: 1.45; }
 .plate-value { position: relative; display: flex; align-items: center; gap: 12px; padding: 15px; overflow: hidden; border: 1px solid #c9e8db; border-radius: 15px; background: var(--success-pale); }
 .plate-value::after { content: ""; position: absolute; right: -16px; width: 46px; height: 46px; border: 8px solid rgba(22,116,81,.08); border-radius: 50%; }
 .plate-value > svg { flex: none; color: var(--success); }

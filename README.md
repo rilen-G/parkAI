@@ -8,7 +8,8 @@ The interface intentionally stays phone-sized on desktop: a centered 430 px app 
 
 - Creates and signs in Supabase email/password accounts.
 - Captures or selects JPEG and PNG images up to 15 MB.
-- Runs the supplied YOLO license-plate detector and EasyOCR.
+- Runs the supplied YOLO license-plate detector, EasyOCR, and the trained parkAI component segmenter.
+- Reviews three spatial parking rules: no-parking zones, sidewalk parking, and parking beside a pedestrian lane.
 - Preserves EXIF metadata and maps complete GPS coordinates.
 - Saves originals, annotations, plate crops, and structured results to a private Supabase history.
 - Lets the signed-in owner reopen past results from the History tab.
@@ -18,7 +19,7 @@ The interface intentionally stays phone-sized on desktop: a centered 430 px app 
 
 - `frontend/` — React, TypeScript, Vite, PWA, Supabase Auth, Leaflet UI
 - `backend/` — FastAPI, authenticated image processing, inference, EXIF, OCR, persistence, tests
-- `models/` — supplied plate model and future user-supplied violation models
+- `models/` — the supplied plate detector and trained `parkai_component_seg.pt`
 - `data/` — local processing files and JSON records
 - `supabase/schema.sql` — owner-aware detection table, grants, RLS, and private storage policy
 
@@ -42,6 +43,11 @@ BACKEND_PORT=8000
 FRONTEND_ORIGIN=http://localhost:5173
 LICENSE_PLATE_MODEL_PATH=models/license_plate.pt
 PLATE_CONFIDENCE_THRESHOLD=0.25
+PARKING_COMPONENT_MODEL_PATH=models/parkai_component_seg.pt
+PARKING_COMPONENT_CONFIDENCE_THRESHOLD=0.25
+SIDEWALK_OVERLAP_THRESHOLD=0.12
+PEDESTRIAN_LANE_DISTANCE_THRESHOLD=0.08
+NO_PARKING_SIGN_DISTANCE_THRESHOLD=0.35
 PLATE_CROP_PADDING=12
 MAX_UPLOAD_SIZE_MB=15
 ENABLE_SUPABASE=true
@@ -192,8 +198,8 @@ If a newly deployed version does not appear, hard-refresh the browser. For an in
 1. Create an account or sign in.
 2. Confirm the email first if the Supabase project requires email confirmation.
 3. Take a photo or choose one from the phone library.
-4. Select **Scan this photo**. The frontend includes the Supabase access token in the request.
-5. The backend resolves that token to a verified user, processes the image, and saves evidence under that user's ID.
+4. Select **Analyze this photo**. The frontend includes the Supabase access token in the request.
+5. The backend resolves that token to a verified user, reads the plate, segments parking components, applies three spatial rules, and saves evidence under that user's ID.
 6. Open **History** to revisit the result using short-lived signed image URLs.
 
 ## Verify and test
@@ -220,9 +226,36 @@ For a real-model smoke test, start both services, create an account, confirm `/a
 
 These files support local processing and troubleshooting. Account history is read from Supabase, protected by RLS and private Storage policies.
 
-## Add parking-violation models
+## Train and install the parking component model
 
-Copy genuine user-trained `.pt` files into `models/` and restart the backend. Any `.pt` other than `license_plate.pt` is treated as an optional violation model and reported by filename. A malformed optional model becomes a warning and cannot disable plate processing.
+The component model learns `vehicle`, `no_parking_sign`, `sidewalk`, and
+`pedestrian_lane`. The final violations are not object classes: the backend
+infers them from transparent mask-overlap and distance rules. Parking-line
+violations are intentionally excluded.
+
+The reproducible workflow is:
+
+```powershell
+python dataset_tools/prepare_yolo_seg_dataset.py `
+  --manifest datasets/parking_violations_ph/sources.csv `
+  --images-dir PATH_TO_REVIEWED_IMAGES `
+  --labels-dir PATH_TO_YOLO_SEG_LABELS `
+  --output-dir datasets/parking_violations_ph/yolo
+
+python dataset_tools/train_component_segmentation.py `
+  --data datasets/parking_violations_ph/yolo/data.yaml `
+  --epochs 40 `
+  --export models/parkai_component_seg.pt
+```
+
+The splitter keeps each Wikimedia photo sequence in one partition and verifies
+every polygon coordinate. Review Grounded SAM 2 labels before treating model
+metrics as final. Copy the exported model to `models/parkai_component_seg.pt`
+and restart FastAPI. `/api/health` then reports `component_model_loaded: true`.
+
+Each finding remains review-required because a single photo cannot prove that
+a vehicle is stationary. The rules report their exact mask overlap or
+normalized distance so a reviewer can understand why the result appeared.
 
 ## Troubleshooting
 

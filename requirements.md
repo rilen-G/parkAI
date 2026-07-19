@@ -102,10 +102,17 @@ Build a phone-first PWA where every person has an account, can scan a license-pl
 
 ## 10. Parking-violation model requirements
 
-- `models/license_plate.pt` is the only required supplied model.
-- Discover future `.pt` files in `models/` as optional parking-violation models.
-- Never fabricate, download, or substitute a violation model.
-- Never claim a violation unless a genuine configured model produced that result.
+- Keep `models/license_plate.pt` as the dedicated supplied plate model.
+- Load the user-trained `models/parkai_component_seg.pt` separately from the plate detector.
+- Segment `vehicle`, `no_parking_sign`, `sidewalk`, and `pedestrian_lane`.
+- Limit violation detection to these Philippine deployment targets: parking in
+  a no-parking zone, parking on a sidewalk, and parking beside a pedestrian
+  lane.
+- Do not implement or report a vehicle-over-the-parking-line violation.
+- Infer draft violations from transparent mask-overlap and normalized-distance rules.
+- Return the supporting vehicle/context detections, spatial score, and reason for every finding.
+- Mark every finding as review-required because one still image cannot prove a vehicle is stationary.
+- Never claim a violation unless the genuine component model and a configured rule produced that result.
 - One malformed optional model must not disable plate processing.
 
 ## 11. API requirements
@@ -133,6 +140,8 @@ Require a verified session and a multipart `image` field. Return the structured 
 - Health endpoint
 - Missing and unsupported upload handling under an authenticated dependency override
 - Optional-model empty state
+- Spatial parking-rule positive and negative cases
+- Scene-group split integrity and class coverage
 - Local JSON persistence
 - Frontend TypeScript type check
 - Production frontend build
