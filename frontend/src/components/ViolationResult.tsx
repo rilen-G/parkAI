@@ -1,44 +1,13 @@
-import { AlertTriangle, CircleAlert, ScanSearch, ShieldCheck } from 'lucide-react'
+import { BookOpenCheck, CircleAlert, ExternalLink } from 'lucide-react'
 import type { Result } from '../types/detection'
 
 export function ViolationResult({ violations }: { violations: Result['violations'] }) {
-  const findings = violations.findings ?? []
-  const components = violations.components ?? []
-
+  const selected = violations.selected || []
   return <section className="result-section violation-results" aria-labelledby="violation-title">
-    <div className="section-heading">
-      <div>
-        <h2 id="violation-title">Parking check</h2>
-        <p>Three Philippine parking rules</p>
-      </div>
-      <span className={`status ${findings.length ? 'danger' : violations.available ? 'success' : 'neutral'}`}>
-        {findings.length ? `${findings.length} to review` : violations.available ? 'No match' : 'Unavailable'}
-      </span>
-    </div>
-
-    {!violations.available && <div className="model-message">
-      <CircleAlert />
-      <div><strong>Model not installed</strong><p>{violations.message}</p></div>
+    <div className="section-heading"><div><h2 id="violation-title">Reviewer-recorded violations</h2><p>Grounded Philippine parking rules</p></div><span className={`status ${selected.length ? 'danger' : 'neutral'}`}>{selected.length ? `${selected.length} recorded` : 'None recorded'}</span></div>
+    {selected.length === 0 ? <div className="model-message clear"><BookOpenCheck /><div><strong>No violation selected</strong><p>No parking violation was recorded for this review.</p></div></div> : <div className="violation-list">
+      {selected.map(violation => <article className="violation-card" key={violation.code}><span className="violation-icon"><CircleAlert /></span><div><div className="violation-card-head"><strong>{violation.label}</strong><span>Recorded</span></div><p>{violation.description}</p><small>{violation.legal_basis} · {violation.scope}</small><a className="rule-source" href={violation.source_url} target="_blank" rel="noreferrer">{violation.source_name}<ExternalLink /></a></div></article>)}
     </div>}
-
-    {violations.available && findings.length === 0 && <div className="model-message clear">
-      <ShieldCheck />
-      <div><strong>No spatial rule was triggered</strong><p>{violations.message}</p></div>
-    </div>}
-
-    {findings.length > 0 && <div className="violation-list">
-      {findings.map((finding, index) => <article className="violation-card" key={`${finding.violation_type}-${index}`}>
-        <span className="violation-icon"><AlertTriangle /></span>
-        <div>
-          <div className="violation-card-head"><strong>{finding.label}</strong><span>{Math.round(finding.confidence * 100)}%</span></div>
-          <p>{finding.reason}</p>
-          <small><ScanSearch /> Evidence: vehicle + {finding.evidence.class_name.replaceAll('_', ' ')}</small>
-        </div>
-      </article>)}
-    </div>}
-
-    {violations.available && <p className="model-footnote">
-      {components.length} component detection{components.length === 1 ? '' : 's'} · Draft evidence only; confirm the vehicle is actually parked.
-    </p>}
+    <p className="model-footnote">{violations.message}</p>
   </section>
 }

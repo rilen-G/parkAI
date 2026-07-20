@@ -1,4 +1,4 @@
-import type { Health, Result } from '../types/detection'
+import type { Health, ParkingViolation, Result } from '../types/detection'
 
 const API_BASE_URL = (
     import.meta.env.VITE_API_BASE_URL || ''
@@ -43,12 +43,21 @@ export const getHealth = async (): Promise<Health> =>
         }),
     )
 
+export const getParkingViolations = async (): Promise<ParkingViolation[]> =>
+  parse(
+    await fetch(apiUrl('/api/parking-violations'), {
+      headers: { 'ngrok-skip-browser-warning': 'true' },
+    }),
+  )
+
 export const processImage = async (
     file: File,
     accessToken: string,
+    violationCodes: string[],
 ): Promise<Result> => {
   const data = new FormData()
   data.append('image', file)
+  data.append('violations', JSON.stringify(violationCodes))
 
   const result: Result = await parse(
       await fetch(apiUrl('/api/process-image'), {

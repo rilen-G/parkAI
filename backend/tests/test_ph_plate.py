@@ -1,0 +1,100 @@
+from app.schemas import Box, Detection
+from app.services.models import select_closest_plate
+from app.services.ph_plate import PlatePattern, process_philippine_plate
+
+
+def test_exact_four_wheel_plate_is_unchanged():
+    result = process_philippine_plate("ABC1234", .9)
+    assert result.is_valid and result.final_text == "ABC1234"
+    assert result.matched_pattern == "four_wheeled_modern"
+    assert not result.was_corrected
+
+
+def test_exact_motorcycle_or_legacy_plate_is_unchanged():
+    result = process_philippine_plate("ABC123", .9)
+    assert result.is_valid and result.final_text == "ABC123"
+    assert result.matched_pattern == "motorcycle_or_legacy_private"
+
+
+def test_separators_and_case_are_normalized_without_character_correction():
+    result = process_philippine_plate(" abc-1234 ", 90)
+    assert result.raw_text == " abc-1234 "
+    assert result.normalized_text == "ABC1234"
+    assert result.final_text == "ABC1234"
+    assert result.ocr_confidence == .9
+    assert not result.was_corrected
+
+
+def test_position_aware_corrections_are_recorded_with_zero_based_positions():
+    result = process_philippine_plate("A8C12S4", .9)
+    assert result.final_text == "ABC1254"
+    assert result.was_corrected and result.correction_count == 2
+    assert result.corrections == [
+        {"position": 1, "original": "8", "replacement": "B", "expected_type": "letter"},
+        {"position": 5, "original": "S", "replacement": "5", "expected_type": "digit"},
+    ]
+
+
+def test_too_many_corrections_are_rejected_unless_limit_is_raised():
+    rejected = process_philippine_plate("A8CIZS4", .9)
+    accepted = process_philippine_plate("A8CIZS4", .9, max_corrections=4)
+    assert rejected.rejection_reason == "TOO_MANY_CORRECTIONS" and rejected.final_text is None
+    assert accepted.final_text == "ABC1254" and accepted.correction_count == 4
+
+
+def test_digit_position_corrections():
+    assert process_philippine_plate("ABC12O4", .9).final_text == "ABC1204"
+    assert process_philippine_plate("ABC12Q4", .9).final_text == "ABC1204"
+    assert process_philippine_plate("ABC1B34", .9).final_text == "ABC1834"
+
+
+def test_unsupported_lengths_and_unknown_internal_character_are_rejected():
+    for value in ("AB1234", "ABCD1234", "ABC12#4", "ABC12345"):
+        result = process_philippine_plate(value, .9)
+        assert not result.is_valid and result.final_text is None
+        assert result.rejection_reason == "INVALID_PLATE_FORMAT"
+
+
+def test_low_confidence_empty_and_missing_text_are_not_confirmed():
+    low = process_philippine_plate("ABC1234", .49)
+    assert low.rejection_reason == "LOW_OCR_CONFIDENCE" and low.final_text is None
+    assert process_philippine_plate("", .9).rejection_reason == "UNREADABLE_PLATE"
+    assert process_philippine_plate(None, .9).rejection_reason == "UNREADABLE_PLATE"
+
+
+def test_low_confidence_can_be_explicitly_allowed():
+    result = process_philippine_plate("ABC1234", .2, allow_low_confidence=True)
+    assert result.is_valid and result.final_text == "ABC1234"
+
+
+def test_equally_scored_different_candidates_are_ambiguous():
+    result = process_philippine_plate(
+        "01",
+        .9,
+        supported_patterns=[PlatePattern("letter_digit", "LN"), PlatePattern("digit_letter", "NL")],
+    )
+    assert result.is_ambiguous and not result.is_valid
+    assert result.final_text is None and result.rejection_reason == "AMBIGUOUS_PLATE"
+
+
+def detection(box, confidence=.8, class_name="plate"):
+    return Detection(
+        class_id=0,
+        class_name=class_name,
+        confidence=confidence,
+        bounding_box=Box(x1=box[0], y1=box[1], x2=box[2], y2=box[3]),
+        image_width=1000,
+        image_height=800,
+    )
+
+
+def test_closest_plate_uses_largest_plate_region_not_confidence():
+    far_plate = detection((100, 100, 180, 130), .99)
+    close_plate = detection((500, 400, 700, 470), .55)
+    assert select_closest_plate([far_plate, close_plate]) is close_plate
+
+
+def test_closest_plate_falls_back_to_largest_plate_box():
+    small_high_confidence = detection((10, 10, 90, 40), .99)
+    large_lower_confidence = detection((200, 200, 430, 280), .6)
+    assert select_closest_plate([small_high_confidence, large_lower_confidence]) is large_lower_confidence

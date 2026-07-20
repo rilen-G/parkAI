@@ -20,7 +20,7 @@ Build a phone-first PWA where every person has an account, can scan a license-pl
 - FastAPI and Pydantic
 - Pillow for validation, EXIF, crop, and annotation work
 - Ultralytics for YOLO inference
-- EasyOCR for plate text
+- Fast Plate OCR with ONNX Runtime for plate text
 - Supabase Python client for access-token verification and server-side persistence
 
 ### Data
@@ -55,7 +55,8 @@ Build a phone-first PWA where every person has an account, can scan a license-pl
 - Apply EXIF orientation before inference.
 - Preserve capture time, camera data, dimensions, and complete GPS coordinates when present.
 - Run the supplied `models/license_plate.pt` detector once per request.
-- Crop the primary detection with bounded padding and run OCR.
+- Choose the plate associated with the largest visible vehicle (falling back to the largest plate box), crop it with bounded padding, and run OCR.
+- Confirm only configured Philippine plate layouts (`LLLNNNN` and `LLLNNN` by default) after confidence checks and conservative position-aware corrections.
 - Normalize recognized text to uppercase alphanumeric characters.
 - Return confidence, crop, annotations, warnings, and processing time.
 - A valid image with no detected plate is a completed scan, not an API failure.

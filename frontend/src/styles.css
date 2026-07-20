@@ -63,6 +63,22 @@ button.brand-lockup { min-height: 44px; align-items: center; justify-content: ce
 .scan-intro > p:last-child, .view-header > div > p:last-child { max-width: 36ch; margin: 14px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
 
 .capture { display: flex; flex-direction: column; gap: 12px; }
+.violation-picker { padding: 15px; border: 1px solid #d7e0ef; border-radius: 20px; background: #f8fbff; }
+.violation-picker.is-disabled { opacity: .62; }
+.violation-picker-heading { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+.violation-picker-heading > svg { width: 23px; height: 23px; flex: none; color: var(--signal); }
+.violation-picker h2 { margin: 0; font-size: 1.03rem; letter-spacing: -.02em; }
+.violation-picker p { margin: 3px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.45; }
+.violation-options { display: flex; flex-direction: column; max-height: 286px; overflow-y: auto; border-top: 1px solid var(--line); }
+.violation-option { display: grid; grid-template-columns: 20px 1fr; gap: 9px; padding: 11px 1px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.violation-option input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--signal); }
+.violation-option strong, .violation-option small { display: block; }
+.violation-option strong { color: var(--ink); font-size: .76rem; line-height: 1.3; }
+.violation-option small { margin-top: 3px; color: var(--muted); font-size: .64rem; line-height: 1.35; }
+.violation-disclaimer { margin-top: 11px !important; }
+.violation-disclaimer a, .rule-source { color: var(--signal); font-weight: 800; }
+.rule-source { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: .67rem; text-decoration: none; }
+.rule-source svg { width: 13px; height: 13px; }
 .dropzone { position: relative; width: 100%; min-height: 286px; display: block; overflow: hidden; padding: 0; border: 1px solid #d8e0ec; border-radius: 24px; background: var(--mist); color: var(--ink); text-align: left; cursor: pointer; isolation: isolate; transition: border-color 180ms ease, background-color 180ms ease; }
 .dropzone:hover { border-color: #9ab8f9; background: var(--sky); }
 .dropzone:focus-within { outline: 3px solid rgba(31,100,242,.28); outline-offset: 3px; }

@@ -1,28 +1,18 @@
-import re
 from pathlib import Path
-from typing import Any
-from PIL import Image
-from ..schemas import Box, Detection
-from .violation_rules import ComponentObservation
 
-def normalize_ocr(text: str | None) -> str:
-    return re.sub(r"[^A-Z0-9]", "", (text or "").upper())
+from PIL import Image, ImageEnhance, ImageOps
+
+from ..schemas import Box, Detection
+from .ph_plate import normalize_ocr, process_philippine_plate
 
 
 def plate_candidate_score(item: dict) -> float | None:
-    """Score likely plate text while rejecting labels and cross-line OCR joins."""
-    text = normalize_ocr(item.get("text"))
-    if not 4 <= len(text) <= 8:
+    """Score only OCR text that can become a supported Philippine plate."""
+    result = process_philippine_plate(item.get("text"), item.get("confidence"))
+    if not result.is_valid or result.is_ambiguous:
         return None
-
-    confidence = float(item.get("confidence", 0))
-    has_letters = any(char.isalpha() for char in text)
-    has_digits = any(char.isdigit() for char in text)
-    # Most plates contain a mixture of letters and digits. This is a ranking
-    # preference, rather than a hard rule, so valid all-letter/number plates
-    # can still be selected when they are the best readable candidate.
-    format_bonus = 3.0 if has_letters and has_digits else 1.0 if has_digits else 0.0
-    return confidence * 10 + len(text) + format_bonus
+    exact_bonus = 100 if not result.was_corrected else 0
+    return exact_bonus + (result.ocr_confidence or 0) * 10 - result.correction_count
 
 
 def select_ocr_candidate(candidates: list[dict]) -> tuple[str | None, float | None]:
@@ -31,130 +21,109 @@ def select_ocr_candidate(candidates: list[dict]) -> tuple[str | None, float | No
     if not valid:
         return None, None
     best, _ = max(valid, key=lambda pair: pair[1])
-    return str(best["text"]), float(best["confidence"])
+    confidence = best.get("confidence")
+    return str(best["text"]), float(confidence) if confidence is not None else None
 
 
-def line_candidates(results: list) -> list[dict]:
-    """Join EasyOCR words only when they occupy the same visual text row."""
-    words = []
-    for box, text, confidence in results:
-        cleaned = normalize_ocr(str(text))
-        if not cleaned:
-            continue
-        xs = [float(point[0]) for point in box]
-        ys = [float(point[1]) for point in box]
-        words.append({
-            "text": cleaned,
-            "confidence": float(confidence),
-            "x1": min(xs),
-            "x2": max(xs),
-            "center_y": (min(ys) + max(ys)) / 2,
-            "height": max(1.0, max(ys) - min(ys)),
-        })
+def _area(detection: Detection) -> int:
+    box = detection.bounding_box
+    return max(0, box.x2 - box.x1) * max(0, box.y2 - box.y1)
 
-    lines: list[list[dict]] = []
-    for word in sorted(words, key=lambda item: item["center_y"]):
-        for line in lines:
-            line_center = sum(item["center_y"] for item in line) / len(line)
-            line_height = max(item["height"] for item in line)
-            tolerance = max(line_height, word["height"]) * 0.55
-            if abs(word["center_y"] - line_center) <= tolerance:
-                line.append(word)
-                break
-        else:
-            lines.append([word])
 
-    candidates = []
-    for line in lines:
-        ordered = sorted(line, key=lambda item: item["x1"])
-        candidates.append({
-            "text": "".join(item["text"] for item in ordered),
-            "confidence": sum(item["confidence"] for item in ordered) / len(ordered),
-        })
-    return candidates
+def select_closest_plate(detections: list[Detection]) -> Detection | None:
+    """Use the largest plate box as a deterministic closest-vehicle proxy."""
+    if not detections:
+        return None
+    return max(detections, key=lambda plate: (_area(plate), plate.confidence))
+
 
 class ModelRegistry:
-    def __init__(self, plate_path: Path, component_path: Path, model_dir: Path, threshold: float, component_threshold: float):
-        self.plate_path, self.component_path, self.model_dir = plate_path, component_path, model_dir
-        self.threshold, self.component_threshold = threshold, component_threshold
-        self.plate = None; self.component = None; self.reader = None; self.violations: dict[str, Any] = {}; self.failed: list[str] = []; self.warnings: list[str] = []
+    """Load the supplied detector and the OCR recognizer used on its crop."""
+
+    def __init__(self, plate_path: Path, threshold: float, ocr_model: str = "cct-s-v2-global-model"):
+        self.plate_path = plate_path
+        self.threshold = threshold
+        self.ocr_model = ocr_model
+        self.plate = None
+        self.reader = None
+        self.warnings: list[str] = []
+
     def load(self):
         try:
             from ultralytics import YOLO
-            if self.plate_path.exists(): self.plate = YOLO(str(self.plate_path))
-            else: self.warnings.append("License-plate model file is missing.")
-            if self.component_path.exists(): self.component = YOLO(str(self.component_path))
-            else: self.warnings.append("Parking component model file is missing.")
-            for path in self.model_dir.glob("*.pt"):
-                if path.resolve() in {self.plate_path.resolve(), self.component_path.resolve()}: continue
-                try: self.violations[path.name] = YOLO(str(path))
-                except Exception: self.failed.append(path.name)
-        except Exception as exc: self.warnings.append(f"Model loading unavailable: {type(exc).__name__}")
+            if self.plate_path.exists():
+                self.plate = YOLO(str(self.plate_path))
+            else:
+                self.warnings.append("License-plate model file is missing.")
+        except Exception as exc:
+            self.warnings.append(f"Model loading unavailable: {type(exc).__name__}")
         try:
-            import easyocr
-            self.reader = easyocr.Reader(["en"], gpu=False)
-        except Exception as exc: self.warnings.append(f"OCR loading unavailable: {type(exc).__name__}")
+            from fast_plate_ocr import LicensePlateRecognizer
+            self.reader = LicensePlateRecognizer(self.ocr_model, device="cpu")
+        except Exception as exc:
+            self.warnings.append(f"OCR loading unavailable: {type(exc).__name__}")
+
     def detect(self, model, image: Image.Image) -> list[Detection]:
         detections = []
         result = model.predict(image, conf=self.threshold, verbose=False)[0]
         names = result.names
         for box in result.boxes:
-            cls = int(box.cls[0]); conf = float(box.conf[0]); x1,y1,x2,y2 = map(float, box.xyxy[0])
-            x1=max(0,min(image.width,int(x1))); y1=max(0,min(image.height,int(y1))); x2=max(0,min(image.width,int(x2))); y2=max(0,min(image.height,int(y2)))
-            if x2 <= x1 or y2 <= y1: continue
-            detections.append(Detection(class_id=cls, class_name=str(names.get(cls, cls) if isinstance(names,dict) else names[cls]), confidence=conf,
-                bounding_box=Box(x1=x1,y1=y1,x2=x2,y2=y2), image_width=image.width,image_height=image.height))
-        return detections
-    def detect_components(self, image: Image.Image) -> list[ComponentObservation]:
-        if self.component is None:
-            return []
-        import numpy as np
-
-        result = self.component.predict(
-            image,
-            conf=self.component_threshold,
-            verbose=False,
-            retina_masks=True,
-        )[0]
-        names = result.names
-        mask_data = result.masks.data.cpu().numpy() if result.masks is not None else None
-        observations: list[ComponentObservation] = []
-        for index, box in enumerate(result.boxes):
-            class_id = int(box.cls[0]); confidence = float(box.conf[0]); x1, y1, x2, y2 = map(float, box.xyxy[0])
-            x1=max(0,min(image.width,int(x1))); y1=max(0,min(image.height,int(y1))); x2=max(0,min(image.width,int(x2))); y2=max(0,min(image.height,int(y2)))
+            cls = int(box.cls[0])
+            confidence = float(box.conf[0])
+            x1, y1, x2, y2 = map(float, box.xyxy[0])
+            x1 = max(0, min(image.width, int(x1)))
+            y1 = max(0, min(image.height, int(y1)))
+            x2 = max(0, min(image.width, int(x2)))
+            y2 = max(0, min(image.height, int(y2)))
             if x2 <= x1 or y2 <= y1:
                 continue
-            class_name = str(names.get(class_id, class_id) if isinstance(names, dict) else names[class_id])
-            detection = Detection(
-                class_id=class_id,
-                class_name=class_name,
+            detections.append(Detection(
+                class_id=cls,
+                class_name=str(names.get(cls, cls) if isinstance(names, dict) else names[cls]),
                 confidence=confidence,
                 bounding_box=Box(x1=x1, y1=y1, x2=x2, y2=y2),
                 image_width=image.width,
                 image_height=image.height,
-            )
-            mask = None
-            if mask_data is not None and index < len(mask_data):
-                mask = mask_data[index] > 0.5
-                if mask.shape != (image.height, image.width):
-                    mask_image = Image.fromarray(mask.astype(np.uint8) * 255)
-                    mask = np.array(mask_image.resize(image.size, Image.Resampling.NEAREST)) > 0
-            observations.append(ComponentObservation(detection=detection, mask=mask))
-        return observations
+            ))
+        return detections
+
     def ocr(self, crop: Image.Image):
-        if not self.reader: return None, None, []
-        import cv2
+        if not self.reader:
+            return None, None, []
         import numpy as np
-        scale = max(2, min(4, 320 // max(crop.width, 1)))
-        gray = np.array(crop.convert("L").resize((crop.width*scale, crop.height*scale)))
-        gray = cv2.bilateralFilter(gray, 7, 35, 35)
-        variants = [np.array(crop), gray, cv2.equalizeHist(gray), cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]]
-        candidates=[]
-        for variant in variants:
-            results = self.reader.readtext(variant, allowlist="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", detail=1, paragraph=False)
-            for box, text, conf in results:
-                cleaned = normalize_ocr(str(text))
-                if cleaned: candidates.append({"text": cleaned, "confidence": float(conf)})
-            candidates.extend(line_candidates(results))
+
+        rgb = crop.convert("RGB")
+        variants = [
+            np.asarray(rgb, dtype=np.uint8),
+            np.asarray(ImageEnhance.Contrast(rgb).enhance(1.35), dtype=np.uint8),
+            np.asarray(ImageEnhance.Sharpness(rgb).enhance(1.6), dtype=np.uint8),
+            np.asarray(ImageOps.autocontrast(rgb), dtype=np.uint8),
+        ]
+        predictions = self.reader.run(variants, return_confidence=True)
+        candidates = []
+        for prediction in predictions:
+            raw_plate = getattr(prediction, "plate", prediction if isinstance(prediction, str) else "")
+            cleaned = normalize_ocr(str(raw_plate))
+            if not cleaned:
+                continue
+            probabilities = getattr(prediction, "char_probs", None)
+            confidence = None
+            if probabilities is not None:
+                values = np.asarray(probabilities, dtype=float).reshape(-1)
+                values = values[np.isfinite(values)]
+                if values.size:
+                    confidence = float(values.mean())
+            validation = process_philippine_plate(cleaned, confidence)
+            candidates.append({
+                "text": cleaned,
+                "confidence": confidence,
+                "validated_text": validation.final_text,
+                "is_valid": validation.is_valid and not validation.is_ambiguous,
+                "rejection_reason": validation.rejection_reason,
+                "matched_pattern": validation.matched_pattern,
+            })
         text, confidence = select_ocr_candidate(candidates)
+        if text is None and candidates:
+            fallback = max(candidates, key=lambda item: item.get("confidence") or 0)
+            text, confidence = fallback["text"], fallback.get("confidence")
         return text, confidence, candidates

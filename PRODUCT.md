@@ -54,9 +54,8 @@ Focused, reassuring, and approachable. The interface should remain legible outdo
 - Make Scan, History, and Settings reachable with one thumb.
 - Tie ownership to the verified session on the server and in database policies.
 - Treat empty, warning, and offline states as clear next-step guidance.
-- Never imply a parking violation unless a genuine configured model produced it.
-- Scope parking violations to no-parking zones, sidewalk parking, and parking
-  beside pedestrian lanes; parking-line violations are intentionally excluded.
+- Never imply that a reviewer-recorded parking violation was produced by a model.
+- Ground the selectable parking violations in Section 46 of RA 4136 and retain the exact subsection with every selection.
 - Prefer progressive disclosure for technical evidence details.
 
 ## Privacy promise

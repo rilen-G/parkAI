@@ -22,14 +22,14 @@ export interface Metadata {
   exif: Record<string, string>
 }
 
-export interface ViolationFinding {
-  violation_type: 'no_parking_zone' | 'sidewalk_parking' | 'pedestrian_lane_parking' | string
+export interface ParkingViolation {
+  code: string
   label: string
-  confidence: number
-  spatial_score: number
-  vehicle: Detection
-  evidence: Detection
-  reason: string
+  description: string
+  legal_basis: string
+  source_name: string
+  source_url: string
+  scope: string
 }
 
 export interface Result {
@@ -41,27 +41,29 @@ export interface Result {
     found: boolean
     raw_text: string | null
     clean_text: string | null
+    normalized_text: string
+    matched_pattern: string | null
+    is_valid: boolean
+    was_corrected: boolean
+    is_ambiguous: boolean
+    correction_count: number
+    corrections: Array<{ position: number; original: string; replacement: string; expected_type: string }>
+    validation_status: string | null
     ocr_confidence: number | null
     detection_confidence: number | null
     bounding_box: Box | null
     crop_url: string | null
     detections: Detection[]
+    ocr_candidates?: Array<Record<string, unknown>>
   }
   metadata: Metadata
   violations: {
-    available: boolean
-    model_name?: string | null
-    models_loaded: string[]
-    models_failed: string[]
-    components?: Detection[]
-    findings?: ViolationFinding[]
-    detections: Array<{ model: string; detections: Detection[] }>
-    review_required?: boolean
+    selected: ParkingViolation[]
+    review_required: boolean
     message: string
   }
   processing: {
     plate_model: string
-    component_model?: string | null
     device: string
     processing_time_ms: number
   }
@@ -73,8 +75,6 @@ export interface Health {
   plate_model_found: boolean
   plate_model_loaded: boolean
   ocr_available: boolean
-  component_model_found?: boolean
-  component_model_loaded?: boolean
   supabase_enabled: boolean
   violation_model_count: number
   warnings: string[]
