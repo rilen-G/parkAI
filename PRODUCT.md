@@ -30,7 +30,7 @@ Turn a phone photo into a traceable license-plate and parking-context review, sa
 - Take or select a photo.
 - Validate type and size before upload.
 - Process only with a valid signed-in session.
-- Review plate detection, OCR confidence, parking-rule evidence, image metadata, and location.
+- Review a confirmed plate, a possible unverified region, or a no-plate result alongside parking-rule evidence, image metadata, and location.
 - Save structured results and private image assets under the verified user ID.
 
 ### History
@@ -54,6 +54,7 @@ Focused, reassuring, and approachable. The interface should remain legible outdo
 - Make Scan, History, and Settings reachable with one thumb.
 - Tie ownership to the verified session on the server and in database policies.
 - Treat empty, warning, and offline states as clear next-step guidance.
+- Never present detector confidence as proof that readable plate text exists; confirmation requires supported, unambiguous OCR.
 - Never imply that a reviewer-recorded parking violation was produced by a model.
 - Ground the selectable parking violations in Section 46 of RA 4136 and retain the exact subsection with every selection.
 - Prefer progressive disclosure for technical evidence details.

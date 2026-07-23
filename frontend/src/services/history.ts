@@ -24,6 +24,7 @@ function resultFromRow(row: DetectionRow, urls: Map<string, string>): Result {
     annotated_image_url: row.annotated_image_path ? urls.get(row.annotated_image_path) || '' : '',
     plate: {
       found: row.plate_detection_confidence != null,
+      detection_state: row.plate_text_clean ? 'confirmed' : row.plate_detection_confidence != null ? 'possible' : 'none',
       raw_text: row.plate_text_raw,
       clean_text: row.plate_text_clean,
       normalized_text: row.plate_text_clean || row.plate_text_raw || '',

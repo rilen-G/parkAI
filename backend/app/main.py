@@ -18,7 +18,7 @@ from .auth import require_user
 from .config import settings
 from .schemas import HealthResponse, ParkingViolation, PlateResult, Processing, ProcessResponse, ViolationResult
 from .services.exif import extract_metadata
-from .services.models import ModelRegistry, select_closest_plate
+from .services.models import ModelRegistry, is_plausible_plate, select_closest_plate
 from .services.parking_violations import PARKING_VIOLATIONS, selected_violations
 from .services.ph_plate import process_philippine_plate
 from .services.persistence import persist_supabase, save_record
@@ -133,7 +133,11 @@ async def process_image(
     else:
         warnings.append("License-plate model is unavailable; image metadata was still preserved.")
 
-    primary = select_closest_plate(detections)
+    primary = select_closest_plate(
+        detections,
+        settings.min_plate_aspect_ratio,
+        settings.max_plate_aspect_ratio,
+    )
     crop_path = None
     crop_url = None
     raw_text = None
@@ -163,6 +167,8 @@ async def process_image(
             warnings.append("A plate was detected, but no readable text was returned by OCR.")
         elif not plate_validation.is_valid or plate_validation.is_ambiguous:
             warnings.append(f"OCR text was not confirmed as a supported Philippine plate ({plate_validation.rejection_reason}).")
+    elif detections:
+        warnings.append("Detector candidates were rejected because their shape did not resemble a license plate.")
     else:
         warnings.append("No license plate was detected in this image.")
 
@@ -170,9 +176,15 @@ async def process_image(
     draw = ImageDraw.Draw(annotated)
     for detection in detections:
         box = detection.bounding_box
+        plausible = is_plausible_plate(
+            detection,
+            settings.min_plate_aspect_ratio,
+            settings.max_plate_aspect_ratio,
+        )
         width = 5 if detection is primary else 3
-        draw.rectangle((box.x1, box.y1, box.x2, box.y2), outline=(22, 94, 156), width=width)
-        label = f"Plate {detection.confidence:.0%}"
+        outline = (22, 94, 156) if plausible else (180, 83, 9)
+        draw.rectangle((box.x1, box.y1, box.x2, box.y2), outline=outline, width=width)
+        label = f"{'Plate candidate' if plausible else 'Rejected shape'} {detection.confidence:.0%}"
         if detection is primary and plate_validation.final_text:
             label += f" - {plate_validation.final_text}"
         draw.text((box.x1, max(0, box.y1 - 18)), label, fill=(8, 35, 55), stroke_width=2, stroke_fill="white")
@@ -180,8 +192,16 @@ async def process_image(
     annotated.save(annotated_path, quality=92)
 
     selected = selected_violations(violation_codes)
+    detection_state = (
+        "confirmed"
+        if primary and plate_validation.is_valid and not plate_validation.is_ambiguous
+        else "possible"
+        if primary
+        else "none"
+    )
     plate = PlateResult(
         found=bool(primary),
+        detection_state=detection_state,
         raw_text=raw_text,
         clean_text=plate_validation.final_text,
         normalized_text=plate_validation.normalized_text,

@@ -30,7 +30,7 @@ export function HistoryView({ refreshKey, onScan }: { refreshKey: number; onScan
     {!loading && !error && items.length === 0 && <div className="empty-state"><span className="empty-icon"><ScanLine /></span><h2>Your first scan will land here</h2><p>Take a photo now, then come back anytime to review it.</p><button className="primary" onClick={onScan}>Start a scan</button></div>}
     {!loading && !error && items.length > 0 && <div className="history-list">{items.map(item => <button className="history-card" key={item.id} onClick={() => setSelected(item)}>
       <span className="history-thumb">{item.thumbnailUrl ? <img src={item.thumbnailUrl} alt="" /> : <ScanLine />}</span>
-      <span className="history-copy"><small>{formatDate(item.processedAt)}</small><strong>{item.plateText || 'Plate not readable'}</strong><span>Record {item.id.slice(0, 8)}</span></span>
+      <span className="history-copy"><small>{formatDate(item.processedAt)}</small><strong>{item.plateText || 'Plate not readable'}</strong></span>
       <ArrowRight className="history-arrow" />
     </button>)}</div>}
   </section>

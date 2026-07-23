@@ -1,5 +1,5 @@
 from app.schemas import Box, Detection
-from app.services.models import select_closest_plate
+from app.services.models import is_plausible_plate, plate_candidate_score, select_closest_plate
 from app.services.ph_plate import PlatePattern, process_philippine_plate
 
 
@@ -88,13 +88,23 @@ def detection(box, confidence=.8, class_name="plate"):
     )
 
 
-def test_closest_plate_uses_largest_plate_region_not_confidence():
-    far_plate = detection((100, 100, 180, 130), .99)
-    close_plate = detection((500, 400, 700, 470), .55)
-    assert select_closest_plate([far_plate, close_plate]) is close_plate
+def test_candidate_ranking_balances_confidence_shape_and_visible_area():
+    strong_plate = detection((100, 100, 220, 140), .88)
+    larger_weak_plate = detection((500, 400, 730, 490), .45)
+    assert plate_candidate_score(strong_plate) > plate_candidate_score(larger_weak_plate)
+    assert select_closest_plate([larger_weak_plate, strong_plate]) is strong_plate
 
 
-def test_closest_plate_falls_back_to_largest_plate_box():
-    small_high_confidence = detection((10, 10, 90, 40), .99)
-    large_lower_confidence = detection((200, 200, 430, 280), .6)
-    assert select_closest_plate([small_high_confidence, large_lower_confidence]) is large_lower_confidence
+def test_vertical_signs_and_extreme_banners_are_rejected():
+    vertical_sign = detection((100, 100, 150, 300), .99)
+    wide_banner = detection((100, 100, 900, 150), .99)
+    assert not is_plausible_plate(vertical_sign)
+    assert not is_plausible_plate(wide_banner)
+    assert select_closest_plate([vertical_sign, wide_banner]) is None
+
+
+def test_plausible_plate_is_kept_when_sign_candidate_is_more_confident():
+    vertical_sign = detection((100, 100, 150, 300), .99)
+    plausible_plate = detection((500, 400, 700, 470), .62)
+    assert is_plausible_plate(plausible_plate)
+    assert select_closest_plate([vertical_sign, plausible_plate]) is plausible_plate

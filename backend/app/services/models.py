@@ -1,3 +1,4 @@
+from math import log
 from pathlib import Path
 
 from PIL import Image, ImageEnhance, ImageOps
@@ -30,11 +31,44 @@ def _area(detection: Detection) -> int:
     return max(0, box.x2 - box.x1) * max(0, box.y2 - box.y1)
 
 
-def select_closest_plate(detections: list[Detection]) -> Detection | None:
-    """Use the largest plate box as a deterministic closest-vehicle proxy."""
-    if not detections:
+def plate_aspect_ratio(detection: Detection) -> float:
+    box = detection.bounding_box
+    height = max(0, box.y2 - box.y1)
+    return (max(0, box.x2 - box.x1) / height) if height else 0
+
+
+def is_plausible_plate(
+    detection: Detection,
+    min_aspect_ratio: float = 1.2,
+    max_aspect_ratio: float = 7.0,
+) -> bool:
+    """Reject vertical signs and extreme banners before OCR."""
+    ratio = plate_aspect_ratio(detection)
+    return min_aspect_ratio <= ratio <= max_aspect_ratio
+
+
+def plate_candidate_score(detection: Detection) -> float:
+    """Balance detector confidence, plate-like shape, and visible area."""
+    ratio = plate_aspect_ratio(detection)
+    shape_score = max(0.0, 1.0 - abs(log(max(ratio, .01) / 3.2)) / log(7.0))
+    image_area = max(1, detection.image_width * detection.image_height)
+    area_score = min(1.0, _area(detection) / image_area / .08)
+    return detection.confidence * .55 + shape_score * .30 + area_score * .15
+
+
+def select_closest_plate(
+    detections: list[Detection],
+    min_aspect_ratio: float = 1.2,
+    max_aspect_ratio: float = 7.0,
+) -> Detection | None:
+    """Select the strongest geometrically plausible plate candidate."""
+    plausible = [
+        detection for detection in detections
+        if is_plausible_plate(detection, min_aspect_ratio, max_aspect_ratio)
+    ]
+    if not plausible:
         return None
-    return max(detections, key=lambda plate: (_area(plate), plate.confidence))
+    return max(plausible, key=lambda plate: (plate_candidate_score(plate), plate.confidence, _area(plate)))
 
 
 class ModelRegistry:

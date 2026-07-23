@@ -13,6 +13,8 @@ class Settings:
     data_dir: Path = ROOT / "data"
     frontend_origin: str = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
     threshold: float = float(os.getenv("PLATE_CONFIDENCE_THRESHOLD", "0.25"))
+    min_plate_aspect_ratio: float = float(os.getenv("MIN_PLATE_ASPECT_RATIO", "1.2"))
+    max_plate_aspect_ratio: float = float(os.getenv("MAX_PLATE_ASPECT_RATIO", "7.0"))
     crop_padding: int = int(os.getenv("PLATE_CROP_PADDING", "12"))
     ocr_model: str = os.getenv("PLATE_OCR_MODEL", "cct-s-v2-global-model")
     min_ocr_confidence: float = float(os.getenv("MIN_OCR_CONFIDENCE", "0.50"))

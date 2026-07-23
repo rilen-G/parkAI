@@ -55,10 +55,11 @@ Build a phone-first PWA where every person has an account, can scan a license-pl
 - Apply EXIF orientation before inference.
 - Preserve capture time, camera data, dimensions, and complete GPS coordinates when present.
 - Run the supplied `models/license_plate.pt` detector once per request.
-- Choose the plate associated with the largest visible vehicle (falling back to the largest plate box), crop it with bounded padding, and run OCR.
+- Reject detector boxes outside configurable plate aspect-ratio bounds.
+- Rank plausible plate candidates using detector confidence, plate-like shape, and visible area, crop the strongest candidate with bounded padding, and run OCR.
 - Confirm only configured Philippine plate layouts (`LLLNNNN` and `LLLNNN` by default) after confidence checks and conservative position-aware corrections.
 - Normalize recognized text to uppercase alphanumeric characters.
-- Return confidence, crop, annotations, warnings, and processing time.
+- Return `confirmed`, `possible`, or `none` detection state plus confidence, crop, annotations, warnings, and processing time.
 - A valid image with no detected plate is a completed scan, not an API failure.
 
 ## 6. History requirements
@@ -66,7 +67,7 @@ Build a phone-first PWA where every person has an account, can scan a license-pl
 - Every saved row must have a non-null `user_id` referencing `auth.users(id)` with cascade deletion.
 - Evidence object names must begin with `<user-id>/<record-id>/`.
 - History is ordered newest first and limited to a practical initial page.
-- Each row shows a thumbnail, processing date, plate text when readable, and short record ID.
+- Each row shows a thumbnail, processing date, and plate text when readable.
 - Selecting a row reopens the full result view.
 - The empty state must route back to Scan.
 - Stored images must be loaded with short-lived signed URLs from a private bucket.
@@ -94,11 +95,12 @@ Build a phone-first PWA where every person has an account, can scan a license-pl
 
 ## 9. Result requirements
 
-- Show the annotated image when available.
-- Show recognized plate text, raw OCR when present, detection confidence, and OCR confidence.
+- Show the original parking photo as the primary evidence image.
+- Show recognized plate text, raw OCR when present, detector-match confidence, and OCR confidence.
+- Present detector-only matches as `Possible plate region`; only supported, unambiguous OCR may show `Plate confirmed`.
 - Explain the no-plate state with a concrete retry instruction.
 - Keep EXIF and map details progressively disclosed.
-- Surface persistence warnings without erasing successful model results.
+- Retain processing and persistence warnings in saved diagnostic data without showing a general review-note notification in the result UI.
 - Reuse the same detail renderer for live and historical scans.
 
 ## 10. Parking-violation model requirements

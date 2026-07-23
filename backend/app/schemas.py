@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -34,6 +34,7 @@ class Metadata(BaseModel):
 
 class PlateResult(BaseModel):
     found: bool = False
+    detection_state: Literal["confirmed", "possible", "none"] = "none"
     raw_text: str | None = None
     clean_text: str | None = None
     normalized_text: str = ""

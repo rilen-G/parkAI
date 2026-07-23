@@ -68,10 +68,10 @@ def test_invalid_violation_code_is_rejected():
     assert response.json()["detail"]["code"] == "invalid_violations"
 
 
-def test_largest_plate_is_used_as_closest_proxy():
+def test_stronger_plate_candidate_is_not_displaced_by_a_larger_weak_box():
     def detection(box, confidence):
         return Detection(class_id=0, class_name="plate", confidence=confidence, bounding_box=Box(x1=box[0], y1=box[1], x2=box[2], y2=box[3]), image_width=1000, image_height=800)
-    assert select_closest_plate([detection((10, 10, 90, 40), .99), detection((200, 200, 430, 280), .6)]).confidence == .6
+    assert select_closest_plate([detection((10, 10, 90, 40), .99), detection((200, 200, 430, 280), .6)]).confidence == .99
 
 
 def test_local_json(tmp_path: Path):

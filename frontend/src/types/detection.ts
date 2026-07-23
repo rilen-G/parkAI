@@ -39,6 +39,7 @@ export interface Result {
   annotated_image_url: string
   plate: {
     found: boolean
+    detection_state: 'confirmed' | 'possible' | 'none'
     raw_text: string | null
     clean_text: string | null
     normalized_text: string
