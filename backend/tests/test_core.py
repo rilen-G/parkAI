@@ -10,7 +10,7 @@ from PIL import Image
 from app.auth import require_user
 from app.main import app
 from app.services.exif import dms_to_decimal, extract_metadata
-from app.services.models import select_closest_plate
+from app.services.models import ModelRegistry, select_closest_plate
 from app.services.parking_violations import PARKING_VIOLATIONS, selected_violations
 from app.services.persistence import save_record
 from app.schemas import Box, Detection
@@ -49,7 +49,9 @@ def test_catalog_is_grounded_in_ra_4136_section_46():
 
 def test_catalog_endpoint_and_health():
     with TestClient(app) as client:
-        assert client.get("/api/health").json()["violation_model_count"] == 0
+        health = client.get("/api/health").json()
+        assert health["violation_model_count"] == 0
+        assert health["vehicle_model_found"] is True
         response = client.get("/api/parking-violations")
     assert response.status_code == 200
     assert response.json()[0]["code"] == "intersection"
@@ -72,6 +74,22 @@ def test_stronger_plate_candidate_is_not_displaced_by_a_larger_weak_box():
     def detection(box, confidence):
         return Detection(class_id=0, class_name="plate", confidence=confidence, bounding_box=Box(x1=box[0], y1=box[1], x2=box[2], y2=box[3]), image_width=1000, image_height=800)
     assert select_closest_plate([detection((10, 10, 90, 40), .99), detection((200, 200, 430, 280), .6)]).confidence == .99
+
+
+def test_vehicle_detection_requests_only_supported_coco_classes(tmp_path):
+    class FakeVehicleModel:
+        def __init__(self):
+            self.options = None
+
+        def predict(self, image, **options):
+            self.options = options
+            return [SimpleNamespace(names={}, boxes=[])]
+
+    registry = ModelRegistry(tmp_path / "plate.pt", .25, vehicle_path=tmp_path / "vehicle.pt")
+    registry.vehicle = FakeVehicleModel()
+    assert registry.detect_vehicles(Image.new("RGB", (20, 20))) == []
+    assert registry.vehicle.options["classes"] == [2, 3, 5, 7]
+    assert registry.vehicle.options["conf"] == .25
 
 
 def test_local_json(tmp_path: Path):

@@ -41,7 +41,7 @@ Font files are bundled through `@fontsource`; the interface does not depend on a
 
 - Upload surface with four focus corners and a lime camera cue; tapping it opens an in-place camera/gallery source chooser.
 - Cobalt primary buttons and bordered secondary buttons.
-- Result cards with explicit `Plate confirmed`, `Possible plate region`, and `No plate` states plus an always-visible image metadata section.
+- Result cards with explicit `Plate confirmed`, `Possible plate region`, `Vehicle detected, but no plate found`, and `No supported vehicle detected` states plus an always-visible image metadata section.
 - History rows with thumbnail, timestamp, and readable plate text when available.
 - Settings cards for account identity and sign out.
 - Account screen with a centered text-only parkAI wordmark and compact white access panel on a calm sky-blue canvas.

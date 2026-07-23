@@ -15,7 +15,7 @@ export interface DetectionRow {
   longitude: number | null
   exif_metadata: Metadata
   violations: Result['violations']
-  model_results: Result['processing']
+  model_results: Result['processing'] & { vehicle?: Result['vehicle'] }
   warnings: string[]
   processed_at: string
 }

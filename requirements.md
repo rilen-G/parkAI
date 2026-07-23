@@ -55,12 +55,14 @@ Build a phone-first PWA where every person has an account, can scan a license-pl
 - Apply EXIF orientation before inference.
 - Preserve capture time, camera data, dimensions, and complete GPS coordinates when present.
 - Run the supplied `models/license_plate.pt` detector once per request.
+- Run `models/yolo26n.pt` independently and restrict its COCO output to car, motorcycle, bus, and truck.
+- Vehicle-model failure must not disable plate detection or OCR.
 - Reject detector boxes outside configurable plate aspect-ratio bounds.
 - Rank plausible plate candidates using detector confidence, plate-like shape, and visible area, crop the strongest candidate with bounded padding, and run OCR.
 - Confirm only configured Philippine plate layouts (`LLLNNNN` and `LLLNNN` by default) after confidence checks and conservative position-aware corrections.
 - Normalize recognized text to uppercase alphanumeric characters.
 - Return `confirmed`, `possible`, or `none` detection state plus confidence, crop, annotations, warnings, and processing time.
-- A valid image with no detected plate is a completed scan, not an API failure.
+- A valid image with no detected plate is a completed scan, not an API failure. Distinguish a detected supported vehicle without a plate from a scene with no supported vehicle detection.
 
 ## 6. History requirements
 
@@ -98,31 +100,26 @@ Build a phone-first PWA where every person has an account, can scan a license-pl
 - Show the original parking photo as the primary evidence image.
 - Show recognized plate text, raw OCR when present, detector-match confidence, and OCR confidence.
 - Present detector-only matches as `Possible plate region`; only supported, unambiguous OCR may show `Plate confirmed`.
-- Explain the no-plate state with a concrete retry instruction.
+- Explain both the vehicle-without-plate and no-supported-vehicle states with concrete retry instructions.
 - Keep EXIF and map details progressively disclosed.
 - Retain processing and persistence warnings in saved diagnostic data without showing a general review-note notification in the result UI.
 - Reuse the same detail renderer for live and historical scans.
 
-## 10. Parking-violation model requirements
+## 10. Vehicle scene-check requirements
 
 - Keep `models/license_plate.pt` as the dedicated supplied plate model.
-- Load the user-trained `models/parkai_component_seg.pt` separately from the plate detector.
-- Segment `vehicle`, `no_parking_sign`, `sidewalk`, and `pedestrian_lane`.
-- Limit violation detection to these Philippine deployment targets: parking in
-  a no-parking zone, parking on a sidewalk, and parking beside a pedestrian
-  lane.
-- Do not implement or report a vehicle-over-the-parking-line violation.
-- Infer draft violations from transparent mask-overlap and normalized-distance rules.
-- Return the supporting vehicle/context detections, spatial score, and reason for every finding.
-- Mark every finding as review-required because one still image cannot prove a vehicle is stationary.
-- Never claim a violation unless the genuine component model and a configured rule produced that result.
-- One malformed optional model must not disable plate processing.
+- Load the pretrained `models/yolo26n.pt` separately from the plate detector.
+- Return vehicle availability, status, strongest confidence, and supporting detections.
+- Persist vehicle results so live and historical result rendering agree.
+- Use `No supported vehicle detected`, because the COCO classes do not cover every Philippine vehicle type.
+- A plate detection takes precedence over a negative vehicle result.
+- Do not infer parking violations. The human reviewer remains the source of recorded violation choices.
 
 ## 11. API requirements
 
 ### `GET /api/health`
 
-Return service state, plate-model availability, OCR availability, Supabase state, optional model count, and warnings. The health endpoint remains public so the client can show service readiness.
+Return service state, plate-model availability, vehicle-model availability, OCR availability, Supabase state, optional model count, and warnings. The health endpoint remains public so the client can show service readiness.
 
 ### `POST /api/process-image`
 
@@ -142,7 +139,7 @@ Require a verified session and a multipart `image` field. Return the structured 
 - GPS conversion and malformed/missing EXIF
 - Health endpoint
 - Missing and unsupported upload handling under an authenticated dependency override
-- Optional-model empty state
+- Vehicle-model filtering and failure-tolerant empty state
 - Spatial parking-rule positive and negative cases
 - Scene-group split integrity and class coverage
 - Local JSON persistence

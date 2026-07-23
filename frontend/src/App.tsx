@@ -84,7 +84,7 @@ export default function App() {
     <main className="app-main"><Suspense fallback={<div className="view-loading" role="status"><span className="spinner dark" />Opening view…</div>}>
       {activeTab === 'scan' && <section className="view scan-view" id="scan-start" aria-labelledby="scan-title">
         <header className="scan-intro"><h1 id="scan-title">Detect the plate</h1><p>Upload a parking photo and select what parking violations you observed.</p></header>
-        {health && (!health.plate_model_loaded || !health.ocr_available) && <div className="alert warning"><Info /><span>{!health.plate_model_loaded ? 'License detection is unavailable. Check the backend model setup.' : 'OCR is unavailable. Plate detection and reviewer-entered violations will still be saved.'}</span></div>}
+        {health && (!health.plate_model_loaded || !health.ocr_available || !health.vehicle_model_loaded) && <div className="alert warning"><Info /><span>{!health.plate_model_loaded ? 'License detection is unavailable. Check the backend model setup.' : !health.ocr_available ? 'OCR is unavailable. Plate detection and reviewer-entered violations will still be saved.' : 'Vehicle scene checking is unavailable. Plate scanning will still work.'}</span></div>}
         <ImageUploader file={file} preview={preview} processing={busy} violations={parkingViolations} selectedViolationCodes={selectedViolationCodes} onFile={select} onViolationChange={toggleViolation} onProcess={process} onReset={reset} error={error} />
         {busy && <ProcessingIndicator />}
         {result && <ResultDetail result={result} onNewScan={reset} />}

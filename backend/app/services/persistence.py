@@ -39,7 +39,10 @@ def persist_supabase(settings, record: dict, files: dict[str, Path], warnings: l
                 "longitude": record["metadata"].get("longitude"),
                 "exif_metadata": record["metadata"],
                 "violations": record["violations"],
-                "model_results": record["processing"],
+                "model_results": {
+                    **record["processing"],
+                    "vehicle": record["vehicle"],
+                },
                 "warnings": record["warnings"],
             }
         ).execute()

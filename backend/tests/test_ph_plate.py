@@ -1,5 +1,5 @@
 from app.schemas import Box, Detection
-from app.services.models import is_plausible_plate, plate_candidate_score, select_closest_plate
+from app.services.models import is_plausible_plate, plate_candidate_score, select_closest_plate, select_ocr_candidate
 from app.services.ph_plate import PlatePattern, process_philippine_plate
 
 
@@ -65,6 +65,16 @@ def test_low_confidence_empty_and_missing_text_are_not_confirmed():
 def test_low_confidence_can_be_explicitly_allowed():
     result = process_philippine_plate("ABC1234", .2, allow_low_confidence=True)
     assert result.is_valid and result.final_text == "ABC1234"
+
+
+def test_ocr_candidate_scoring_prefers_an_exact_valid_plate():
+    text, confidence = select_ocr_candidate([
+        {"text": "A8C1234", "confidence": .99},
+        {"text": "ABC1234", "confidence": .82},
+        {"text": "NOTAPLATE", "confidence": 1.0},
+    ])
+    assert text == "ABC1234"
+    assert confidence == .82
 
 
 def test_equally_scored_different_candidates_are_ambiguous():

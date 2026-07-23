@@ -42,6 +42,14 @@ function resultFromRow(row: DetectionRow, urls: Map<string, string>): Result {
       detections: [],
       ocr_candidates: [],
     },
+    vehicle: row.model_results?.vehicle || {
+      available: false,
+      found: false,
+      status: 'unavailable',
+      model: row.model_results?.vehicle_model || 'yolo26n.pt',
+      confidence: null,
+      detections: [],
+    },
     metadata,
     violations: {
       selected: row.violations?.selected || [],
@@ -50,6 +58,7 @@ function resultFromRow(row: DetectionRow, urls: Map<string, string>): Result {
     },
     processing: {
       plate_model: row.model_results?.plate_model || 'license_plate.pt',
+      vehicle_model: row.model_results?.vehicle_model || 'yolo26n.pt',
       device: row.model_results?.device || 'cpu',
       processing_time_ms: row.model_results?.processing_time_ms || 0,
     },

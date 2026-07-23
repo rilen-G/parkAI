@@ -7,7 +7,7 @@ from ..schemas import Box, Detection
 from .ph_plate import normalize_ocr, process_philippine_plate
 
 
-def plate_candidate_score(item: dict) -> float | None:
+def ocr_candidate_score(item: dict) -> float | None:
     """Score only OCR text that can become a supported Philippine plate."""
     result = process_philippine_plate(item.get("text"), item.get("confidence"))
     if not result.is_valid or result.is_ambiguous:
@@ -17,7 +17,7 @@ def plate_candidate_score(item: dict) -> float | None:
 
 
 def select_ocr_candidate(candidates: list[dict]) -> tuple[str | None, float | None]:
-    valid = [(item, plate_candidate_score(item)) for item in candidates]
+    valid = [(item, ocr_candidate_score(item)) for item in candidates]
     valid = [(item, score) for item, score in valid if score is not None]
     if not valid:
         return None, None
@@ -72,34 +72,68 @@ def select_closest_plate(
 
 
 class ModelRegistry:
-    """Load the supplied detector and the OCR recognizer used on its crop."""
+    """Load independent plate, vehicle, and OCR models."""
 
-    def __init__(self, plate_path: Path, threshold: float, ocr_model: str = "cct-s-v2-global-model"):
+    def __init__(
+        self,
+        plate_path: Path,
+        threshold: float,
+        ocr_model: str = "cct-s-v2-global-model",
+        vehicle_path: Path | None = None,
+        vehicle_threshold: float = 0.25,
+    ):
         self.plate_path = plate_path
         self.threshold = threshold
         self.ocr_model = ocr_model
+        self.vehicle_path = vehicle_path
+        self.vehicle_threshold = vehicle_threshold
         self.plate = None
+        self.vehicle = None
         self.reader = None
         self.warnings: list[str] = []
 
     def load(self):
         try:
             from ultralytics import YOLO
-            if self.plate_path.exists():
-                self.plate = YOLO(str(self.plate_path))
-            else:
-                self.warnings.append("License-plate model file is missing.")
         except Exception as exc:
             self.warnings.append(f"Model loading unavailable: {type(exc).__name__}")
+        else:
+            if self.plate_path.exists():
+                try:
+                    self.plate = YOLO(str(self.plate_path))
+                except Exception as exc:
+                    self.warnings.append(f"License-plate model loading unavailable: {type(exc).__name__}")
+            else:
+                self.warnings.append("License-plate model file is missing.")
+            if self.vehicle_path and self.vehicle_path.exists():
+                try:
+                    self.vehicle = YOLO(str(self.vehicle_path))
+                except Exception as exc:
+                    self.warnings.append(f"Vehicle model loading unavailable: {type(exc).__name__}")
+            elif self.vehicle_path:
+                self.warnings.append("Vehicle model file is missing; plate scanning remains available.")
         try:
             from fast_plate_ocr import LicensePlateRecognizer
             self.reader = LicensePlateRecognizer(self.ocr_model, device="cpu")
         except Exception as exc:
             self.warnings.append(f"OCR loading unavailable: {type(exc).__name__}")
 
-    def detect(self, model, image: Image.Image) -> list[Detection]:
+    def detect(
+        self,
+        model,
+        image: Image.Image,
+        *,
+        threshold: float | None = None,
+        class_ids: tuple[int, ...] | None = None,
+    ) -> list[Detection]:
         detections = []
-        result = model.predict(image, conf=self.threshold, verbose=False)[0]
+        options = {
+            "conf": self.threshold if threshold is None else threshold,
+            "verbose": False,
+        }
+        if class_ids is not None:
+            options["classes"] = list(class_ids)
+        result = model.predict(image, **options)[0]
         names = result.names
         for box in result.boxes:
             cls = int(box.cls[0])
@@ -120,6 +154,17 @@ class ModelRegistry:
                 image_height=image.height,
             ))
         return detections
+
+    def detect_vehicles(self, image: Image.Image) -> list[Detection]:
+        """Detect only COCO road vehicles that commonly carry license plates."""
+        if not self.vehicle:
+            return []
+        return self.detect(
+            self.vehicle,
+            image,
+            threshold=self.vehicle_threshold,
+            class_ids=(2, 3, 5, 7),
+        )
 
     def ocr(self, crop: Image.Image):
         if not self.reader:

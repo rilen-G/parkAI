@@ -10,9 +10,11 @@ ROOT = Path(__file__).resolve().parents[2]
 class Settings:
     root: Path = ROOT
     model_path: Path = ROOT / os.getenv("LICENSE_PLATE_MODEL_PATH", "models/license_plate.pt")
+    vehicle_model_path: Path = ROOT / os.getenv("VEHICLE_MODEL_PATH", "models/yolo26n.pt")
     data_dir: Path = ROOT / "data"
     frontend_origin: str = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
     threshold: float = float(os.getenv("PLATE_CONFIDENCE_THRESHOLD", "0.25"))
+    vehicle_threshold: float = float(os.getenv("VEHICLE_CONFIDENCE_THRESHOLD", "0.25"))
     min_plate_aspect_ratio: float = float(os.getenv("MIN_PLATE_ASPECT_RATIO", "1.2"))
     max_plate_aspect_ratio: float = float(os.getenv("MAX_PLATE_ASPECT_RATIO", "7.0"))
     crop_padding: int = int(os.getenv("PLATE_CROP_PADDING", "12"))

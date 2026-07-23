@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageOps, UnidentifiedImageError
 
 from .auth import require_user
 from .config import settings
-from .schemas import HealthResponse, ParkingViolation, PlateResult, Processing, ProcessResponse, ViolationResult
+from .schemas import HealthResponse, ParkingViolation, PlateResult, Processing, ProcessResponse, VehicleResult, ViolationResult
 from .services.exif import extract_metadata
 from .services.models import ModelRegistry, is_plausible_plate, select_closest_plate
 from .services.parking_violations import PARKING_VIOLATIONS, selected_violations
@@ -24,7 +24,13 @@ from .services.ph_plate import process_philippine_plate
 from .services.persistence import persist_supabase, save_record
 
 log = logging.getLogger(__name__)
-registry = ModelRegistry(settings.model_path, settings.threshold, settings.ocr_model)
+registry = ModelRegistry(
+    settings.model_path,
+    settings.threshold,
+    settings.ocr_model,
+    settings.vehicle_model_path,
+    settings.vehicle_threshold,
+)
 for folder in ("uploads", "plate_crops", "annotated", "records"):
     (settings.data_dir / folder).mkdir(parents=True, exist_ok=True)
 
@@ -64,6 +70,8 @@ def health():
         status="ok" if registry.plate else "degraded",
         plate_model_found=settings.model_path.exists(),
         plate_model_loaded=registry.plate is not None,
+        vehicle_model_found=settings.vehicle_model_path.exists(),
+        vehicle_model_loaded=registry.vehicle is not None,
         ocr_available=registry.reader is not None,
         supabase_enabled=settings.enable_supabase,
         violation_model_count=0,
@@ -123,6 +131,18 @@ async def process_image(
     original_path.write_bytes(raw)
 
     warnings: list[str] = []
+    vehicle_detections = []
+    vehicle_check_succeeded = False
+    if registry.vehicle:
+        try:
+            vehicle_detections = registry.detect_vehicles(corrected)
+            vehicle_check_succeeded = True
+        except Exception as exc:
+            log.exception("Vehicle inference failed")
+            warnings.append(f"Vehicle detection failed: {type(exc).__name__}; plate scanning continued.")
+    else:
+        warnings.append("Vehicle detection is unavailable; plate scanning continued.")
+
     detections = []
     if registry.plate:
         try:
@@ -169,11 +189,23 @@ async def process_image(
             warnings.append(f"OCR text was not confirmed as a supported Philippine plate ({plate_validation.rejection_reason}).")
     elif detections:
         warnings.append("Detector candidates were rejected because their shape did not resemble a license plate.")
+    elif vehicle_check_succeeded and not vehicle_detections:
+        warnings.append("No supported vehicle or license plate was detected in this image.")
     else:
         warnings.append("No license plate was detected in this image.")
 
     annotated = corrected.copy()
     draw = ImageDraw.Draw(annotated)
+    for detection in vehicle_detections:
+        box = detection.bounding_box
+        draw.rectangle((box.x1, box.y1, box.x2, box.y2), outline=(25, 126, 96), width=3)
+        draw.text(
+            (box.x1, max(0, box.y1 - 18)),
+            f"{detection.class_name.title()} {detection.confidence:.0%}",
+            fill=(8, 35, 55),
+            stroke_width=2,
+            stroke_fill="white",
+        )
     for detection in detections:
         box = detection.bounding_box
         plausible = is_plausible_plate(
@@ -219,15 +251,29 @@ async def process_image(
         detections=detections,
         ocr_candidates=ocr_candidates,
     )
+    vehicle = VehicleResult(
+        available=vehicle_check_succeeded,
+        found=bool(vehicle_detections),
+        status="detected" if vehicle_detections else "not_detected" if vehicle_check_succeeded else "unavailable",
+        model=settings.vehicle_model_path.name,
+        confidence=max((item.confidence for item in vehicle_detections), default=None),
+        detections=vehicle_detections,
+    )
     violation_result = ViolationResult(selected=selected)
     result = ProcessResponse(
         id=record_id,
         original_image_url=f"/files/uploads/{filename}",
         annotated_image_url=f"/files/annotated/{record_id}.jpg",
         plate=plate,
+        vehicle=vehicle,
         metadata=metadata,
         violations=violation_result,
-        processing=Processing(device="cpu", processing_time_ms=int((time.perf_counter() - started) * 1000)),
+        processing=Processing(
+            plate_model=settings.model_path.name,
+            vehicle_model=settings.vehicle_model_path.name,
+            device="cpu",
+            processing_time_ms=int((time.perf_counter() - started) * 1000),
+        ),
         warnings=warnings,
     )
     payload = result.model_dump()

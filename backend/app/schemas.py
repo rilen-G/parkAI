@@ -53,6 +53,15 @@ class PlateResult(BaseModel):
     ocr_candidates: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class VehicleResult(BaseModel):
+    available: bool = False
+    found: bool = False
+    status: Literal["detected", "not_detected", "unavailable"] = "unavailable"
+    model: str = "yolo26n.pt"
+    confidence: float | None = None
+    detections: list[Detection] = Field(default_factory=list)
+
+
 class ParkingViolation(BaseModel):
     code: str
     label: str
@@ -71,6 +80,7 @@ class ViolationResult(BaseModel):
 
 class Processing(BaseModel):
     plate_model: str = "license_plate.pt"
+    vehicle_model: str = "yolo26n.pt"
     device: str = "cpu"
     processing_time_ms: int
 
@@ -81,6 +91,7 @@ class ProcessResponse(BaseModel):
     original_image_url: str
     annotated_image_url: str
     plate: PlateResult
+    vehicle: VehicleResult
     metadata: Metadata
     violations: ViolationResult
     processing: Processing
@@ -91,6 +102,8 @@ class HealthResponse(BaseModel):
     status: str
     plate_model_found: bool
     plate_model_loaded: bool
+    vehicle_model_found: bool = False
+    vehicle_model_loaded: bool = False
     ocr_available: bool = False
     supabase_enabled: bool
     violation_model_count: int = 0

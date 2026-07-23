@@ -57,6 +57,14 @@ export interface Result {
     detections: Detection[]
     ocr_candidates?: Array<Record<string, unknown>>
   }
+  vehicle: {
+    available: boolean
+    found: boolean
+    status: 'detected' | 'not_detected' | 'unavailable'
+    model: string
+    confidence: number | null
+    detections: Detection[]
+  }
   metadata: Metadata
   violations: {
     selected: ParkingViolation[]
@@ -65,6 +73,7 @@ export interface Result {
   }
   processing: {
     plate_model: string
+    vehicle_model: string
     device: string
     processing_time_ms: number
   }
@@ -75,6 +84,8 @@ export interface Health {
   status: string
   plate_model_found: boolean
   plate_model_loaded: boolean
+  vehicle_model_found: boolean
+  vehicle_model_loaded: boolean
   ocr_available: boolean
   supabase_enabled: boolean
   violation_model_count: number
