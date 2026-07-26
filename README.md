@@ -2,6 +2,8 @@
 
 parkAI is a phone-first parking-review app. It uses `models/yolo26n.pt` to check whether a supported road vehicle is visible and `models/license_plate.pt` to propose license-plate regions. It rejects geometrically implausible plate candidates, ranks the remainder, and runs OCR on the strongest crop. It does not run a parking-violation detector.
 
+For the complete architecture, API and data reference, demonstration runbook, verification record, limitations, and suggested research methodology, see [APP_DOCUMENTATION.md](APP_DOCUMENTATION.md).
+
 ## Review flow
 
 1. Sign in and select a JPEG or PNG parking-scene photo.

@@ -15,6 +15,20 @@ export default defineConfig({
         background_color: '#f5f7fb',
         display: 'standalone',
         start_url: '/',
+        icons: [
+          {
+            src: '/parkai-icon.svg',
+            sizes: 'any',
+            type: 'image/svg+xml',
+            purpose: 'any',
+          },
+          {
+            src: '/parkai-icon.svg',
+            sizes: 'any',
+            type: 'image/svg+xml',
+            purpose: 'maskable',
+          },
+        ],
       },
       workbox: { navigateFallback: '/index.html', globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
     }),

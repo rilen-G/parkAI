@@ -6,6 +6,8 @@ parkAI
 
 ## Platform
 
+web
+
 Phone-first Progressive Web App. Desktop browsers intentionally show the same centered, narrow phone experience instead of expanding into a dashboard.
 
 ## Users
