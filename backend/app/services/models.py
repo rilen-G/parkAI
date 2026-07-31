@@ -39,7 +39,7 @@ def plate_aspect_ratio(detection: Detection) -> float:
 
 def is_plausible_plate(
     detection: Detection,
-    min_aspect_ratio: float = 1.2,
+    min_aspect_ratio: float = 1.0,
     max_aspect_ratio: float = 7.0,
 ) -> bool:
     """Reject vertical signs and extreme banners before OCR."""
@@ -58,7 +58,7 @@ def plate_candidate_score(detection: Detection) -> float:
 
 def select_closest_plate(
     detections: list[Detection],
-    min_aspect_ratio: float = 1.2,
+    min_aspect_ratio: float = 1.0,
     max_aspect_ratio: float = 7.0,
 ) -> Detection | None:
     """Select the strongest geometrically plausible plate candidate."""
@@ -81,12 +81,14 @@ class ModelRegistry:
         ocr_model: str = "cct-s-v2-global-model",
         vehicle_path: Path | None = None,
         vehicle_threshold: float = 0.25,
+        motorcycle_threshold: float = 0.15,
     ):
         self.plate_path = plate_path
         self.threshold = threshold
         self.ocr_model = ocr_model
         self.vehicle_path = vehicle_path
         self.vehicle_threshold = vehicle_threshold
+        self.motorcycle_threshold = motorcycle_threshold
         self.plate = None
         self.vehicle = None
         self.reader = None
@@ -159,12 +161,20 @@ class ModelRegistry:
         """Detect only COCO road vehicles that commonly carry license plates."""
         if not self.vehicle:
             return []
-        return self.detect(
+        candidates = self.detect(
             self.vehicle,
             image,
-            threshold=self.vehicle_threshold,
+            threshold=min(self.vehicle_threshold, self.motorcycle_threshold),
             class_ids=(2, 3, 5, 7),
         )
+        return [
+            detection for detection in candidates
+            if detection.confidence >= (
+                self.motorcycle_threshold
+                if detection.class_id == 3 or detection.class_name.lower() == "motorcycle"
+                else self.vehicle_threshold
+            )
+        ]
 
     def ocr(self, crop: Image.Image):
         if not self.reader:

@@ -18,7 +18,7 @@ export class ApiError extends Error {
   }
 }
 
-const backendFileUrl = (url: string | null): string | null => {
+export const backendFileUrl = (url: string | null): string | null => {
   if (!url) return null
 
   if (

@@ -1,9 +1,13 @@
 import { CarFront, ScanLine } from 'lucide-react'
 import type { Result } from '../types/detection'
 
-const confidenceLevel = (value: number) => value >= .9 ? 'high' : value >= .7 ? 'medium' : 'low'
+const confidencePercentage = (value: number) => Math.round(value * 100)
+const confidenceLevel = (value: number) => {
+  const percentage = confidencePercentage(value)
+  return percentage >= 80 ? 'high' : percentage >= 40 ? 'medium' : 'low'
+}
 
-const Confidence = ({ label, value }: { label: string; value: number | null }) => <div className="confidence"><span>{label}</span><strong>{value == null ? 'Not available' : `${Math.round(value * 100)}%`}</strong>{value != null && <div className={`meter ${confidenceLevel(value)}`}><span style={{ width: `${value * 100}%` }} /></div>}</div>
+const Confidence = ({ label, value }: { label: string; value: number | null }) => <div className="confidence"><span>{label}</span><strong>{value == null ? 'Not available' : `${confidencePercentage(value)}%`}</strong>{value != null && <div className={`meter ${confidenceLevel(value)}`}><span style={{ width: `${value * 100}%` }} /></div>}</div>
 
 export function PlateResult({ result }: { result: Result }) {
   const confirmed = result.plate.is_valid && !result.plate.is_ambiguous && result.plate.clean_text

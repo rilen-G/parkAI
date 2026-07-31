@@ -1,6 +1,7 @@
 import { evidenceBucket, supabase } from './supabase'
 import type { Result } from '../types/detection'
 import type { DetectionRow, HistoryItem } from '../types/history'
+import { backendFileUrl } from './api'
 
 const historyColumns = [
   'id', 'user_id', 'original_image_path', 'annotated_image_path', 'plate_crop_path',
@@ -10,6 +11,12 @@ const historyColumns = [
 ].join(',')
 
 function resultFromRow(row: DetectionRow, urls: Map<string, string>): Result {
+  const legacyStorageCollision = row.original_image_path === row.annotated_image_path
+    || row.original_image_path === row.plate_crop_path
+  const originalExtension = row.original_image_path.split('.').pop()?.toLowerCase()
+  const localOriginalUrl = originalExtension && ['jpg', 'jpeg', 'png'].includes(originalExtension)
+    ? backendFileUrl(`/files/uploads/${row.id}.${originalExtension}`)
+    : null
   const metadata = {
     ...row.exif_metadata,
     captured_at: row.captured_at ?? row.exif_metadata?.captured_at ?? null,
@@ -20,7 +27,7 @@ function resultFromRow(row: DetectionRow, urls: Map<string, string>): Result {
   return {
     id: row.id,
     status: 'completed',
-    original_image_url: urls.get(row.original_image_path) || '',
+    original_image_url: (legacyStorageCollision ? localOriginalUrl : null) || urls.get(row.original_image_path) || '',
     annotated_image_url: row.annotated_image_path ? urls.get(row.annotated_image_path) || '' : '',
     plate: {
       found: row.plate_detection_confidence != null,

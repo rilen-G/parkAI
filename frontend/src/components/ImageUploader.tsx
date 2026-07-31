@@ -1,6 +1,7 @@
-import type { ChangeEvent } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { BookOpenCheck, Camera, CheckCircle2, ImagePlus, ScanLine, X } from 'lucide-react'
 import type { ParkingViolation } from '../types/detection'
+import { ViolationGuideSheet } from './ViolationGuideSheet'
 
 interface Props {
   file: File | null
@@ -17,6 +18,8 @@ interface Props {
 }
 
 export function ImageUploader({ file, preview, processing, completed, violations, selectedViolationCodes, onFile, onViolationChange, onProcess, onReset, error }: Props) {
+  const [guideViolation, setGuideViolation] = useState<ParkingViolation | null>(null)
+
   const selectFile = (event: ChangeEvent<HTMLInputElement>) => {
     const next = event.target.files?.[0]
     if (next) onFile(next)
@@ -34,12 +37,16 @@ export function ImageUploader({ file, preview, processing, completed, violations
     {file && <section className="violation-picker" aria-labelledby="violation-picker-title">
       <div className="violation-picker-heading"><BookOpenCheck /><div><h2 id="violation-picker-title">Record observed violations</h2><p>Select every rule that applies.</p></div></div>
       <div className="violation-options">
-        {violations.map(violation => <label className="violation-option" key={violation.code}>
-          <input type="checkbox" disabled={processing || completed} checked={selectedViolationCodes.includes(violation.code)} onChange={() => onViolationChange(violation.code)} />
-          <strong>{violation.label}</strong>
-        </label>)}
+        {violations.map(violation => <div className="violation-option" key={violation.code}>
+          <label className="violation-choice">
+            <input type="checkbox" disabled={processing || completed} checked={selectedViolationCodes.includes(violation.code)} onChange={() => onViolationChange(violation.code)} />
+            <strong>{violation.label}</strong>
+          </label>
+          <button type="button" className="rule-example-button" disabled={processing} onClick={() => setGuideViolation(violation)} aria-label={`View example for ${violation.label}`}><span>View example</span></button>
+        </div>)}
       </div>
       <p className="violation-disclaimer"><a href="https://lawphil.net/statutes/repacts/ra1964/ra_4136_1964.html" target="_blank" rel="noreferrer">View parking rules (RA 4136, Sec. 46)</a></p>
+      <ViolationGuideSheet violation={guideViolation} onDismiss={() => setGuideViolation(null)} />
     </section>}
 
     {error && <div className="alert error" role="alert">{error}</div>}

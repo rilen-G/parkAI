@@ -2,6 +2,12 @@ import json
 import mimetypes
 from pathlib import Path
 
+
+def storage_object_path(user_id: str, record_id: str, kind: str, path: Path) -> str:
+    """Keep original, annotated, and crop assets in distinct object keys."""
+    return f"{user_id}/{record_id}/{kind}/{path.name}"
+
+
 def save_record(path: Path, data: dict):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -15,7 +21,7 @@ def persist_supabase(settings, record: dict, files: dict[str, Path], warnings: l
         client = create_client(settings.supabase_url, settings.supabase_key)
         paths = {}
         for kind, path in files.items():
-            remote = f"{user_id}/{record['id']}/{path.name}"
+            remote = storage_object_path(user_id, record["id"], kind, path)
             content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
             client.storage.from_(settings.supabase_bucket).upload(
                 remote,

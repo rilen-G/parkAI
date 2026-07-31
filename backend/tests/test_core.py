@@ -12,7 +12,7 @@ from app.main import app
 from app.services.exif import dms_to_decimal, extract_metadata
 from app.services.models import ModelRegistry, select_closest_plate
 from app.services.parking_violations import PARKING_VIOLATIONS, selected_violations
-from app.services.persistence import save_record
+from app.services.persistence import save_record, storage_object_path
 from app.schemas import Box, Detection
 
 
@@ -85,14 +85,42 @@ def test_vehicle_detection_requests_only_supported_coco_classes(tmp_path):
             self.options = options
             return [SimpleNamespace(names={}, boxes=[])]
 
-    registry = ModelRegistry(tmp_path / "plate.pt", .25, vehicle_path=tmp_path / "vehicle.pt")
+    registry = ModelRegistry(tmp_path / "plate.pt", .25, vehicle_path=tmp_path / "vehicle.pt", motorcycle_threshold=.15)
     registry.vehicle = FakeVehicleModel()
     assert registry.detect_vehicles(Image.new("RGB", (20, 20))) == []
     assert registry.vehicle.options["classes"] == [2, 3, 5, 7]
-    assert registry.vehicle.options["conf"] == .25
+    assert registry.vehicle.options["conf"] == .15
+
+
+def test_motorcycle_uses_lower_confidence_floor_without_lowering_other_vehicle_classes(tmp_path):
+    registry = ModelRegistry(
+        tmp_path / "plate.pt",
+        .25,
+        vehicle_path=tmp_path / "vehicle.pt",
+        vehicle_threshold=.25,
+        motorcycle_threshold=.15,
+    )
+    registry.vehicle = object()
+    candidates = [
+        Detection(class_id=2, class_name="car", confidence=.20, bounding_box=Box(x1=0, y1=0, x2=10, y2=10), image_width=20, image_height=20),
+        Detection(class_id=3, class_name="motorcycle", confidence=.16, bounding_box=Box(x1=1, y1=1, x2=11, y2=11), image_width=20, image_height=20),
+    ]
+    registry.detect = lambda *_, **__: candidates
+    assert [item.class_name for item in registry.detect_vehicles(Image.new("RGB", (20, 20)))] == ["motorcycle"]
 
 
 def test_local_json(tmp_path: Path):
     target = tmp_path / "record.json"
     save_record(target, {"id": "x"})
     assert json.loads(target.read_text())["id"] == "x"
+
+
+def test_storage_assets_use_distinct_object_paths(tmp_path: Path):
+    record_id = "record-1"
+    filename = tmp_path / "record-1.jpg"
+    paths = {
+        storage_object_path("user-1", record_id, kind, filename)
+        for kind in ("original", "annotated", "crop")
+    }
+    assert len(paths) == 3
+    assert "user-1/record-1/original/record-1.jpg" in paths

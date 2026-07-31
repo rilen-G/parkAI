@@ -118,3 +118,10 @@ def test_plausible_plate_is_kept_when_sign_candidate_is_more_confident():
     plausible_plate = detection((500, 400, 700, 470), .62)
     assert is_plausible_plate(plausible_plate)
     assert select_closest_plate([vertical_sign, plausible_plate]) is plausible_plate
+
+
+def test_near_square_motorcycle_plate_is_not_rejected():
+    motorcycle_plate = detection((242, 252, 326, 325), .91)
+    vertical_sign = detection((100, 100, 150, 300), .99)
+    assert is_plausible_plate(motorcycle_plate)
+    assert select_closest_plate([vertical_sign, motorcycle_plate]) is motorcycle_plate

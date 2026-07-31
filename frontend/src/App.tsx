@@ -7,7 +7,6 @@ import type { Health, ParkingViolation, Result } from './types/detection'
 import { AuthScreen } from './components/AuthScreen'
 import { BottomNavigation, type AppTab } from './components/BottomNavigation'
 import { ImageUploader } from './components/ImageUploader'
-import { ProcessingIndicator } from './components/ProcessingIndicator'
 
 const HistoryView = lazy(() => import('./components/HistoryView').then(module => ({ default: module.HistoryView })))
 const ResultDetail = lazy(() => import('./components/ResultDetail').then(module => ({ default: module.ResultDetail })))
@@ -204,7 +203,6 @@ export default function App() {
           {health && (!health.plate_model_loaded || !health.ocr_available || !health.vehicle_model_loaded) && <div className="alert warning" role="status"><Info /><span>{!health.plate_model_loaded ? 'License detection is unavailable. Check the backend model setup.' : !health.ocr_available ? 'OCR is unavailable. Plate detection and reviewer-entered violations will still be saved.' : 'Vehicle scene checking is unavailable. Plate scanning will still work.'}</span></div>}
           {parkingViolationsUnavailable && <div className="alert warning" role="status"><Info /><span>The parking checklist is unavailable. You can still scan the plate, but no observed rule can be attached until the service is restored.</span></div>}
           <ImageUploader file={file} preview={preview} processing={busy} completed={Boolean(result)} violations={parkingViolations} selectedViolationCodes={selectedViolationCodes} onFile={select} onViolationChange={toggleViolation} onProcess={process} onReset={reset} error={error} />
-          {busy && <ProcessingIndicator />}
           {result && <ResultDetail result={result} onNewScan={reset} />}
         </section>}
         {activeTab === 'history' && <HistoryView refreshKey={historyVersion} onScan={() => changeTab('scan')} />}

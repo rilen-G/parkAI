@@ -30,6 +30,7 @@ registry = ModelRegistry(
     settings.ocr_model,
     settings.vehicle_model_path,
     settings.vehicle_threshold,
+    settings.motorcycle_threshold,
 )
 for folder in ("uploads", "plate_crops", "annotated", "records"):
     (settings.data_dir / folder).mkdir(parents=True, exist_ok=True)
