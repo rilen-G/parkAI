@@ -106,7 +106,9 @@ button.brand-lockup { min-height: 44px; align-items: center; justify-content: ce
 .guide-close:hover { background: var(--mist); color: var(--ink); }
 .guide-close svg { width: 19px; }
 .rule-example-media { position: relative; height: 152px; margin: 0 0 14px; overflow: hidden; border-radius: 12px; background: var(--mist); }
+.rule-example-media.standalone-media { height: auto; aspect-ratio: 16 / 9; }
 .rule-example-media img { position: absolute; top: 50%; left: 50%; width: 400%; max-width: none; height: auto; }
+.rule-example-media img.standalone-example { inset: 0; width: 100%; max-width: 100%; height: 100%; object-fit: cover; }
 .guide-sections { display: flex; flex-direction: column; gap: 13px; }
 .guide-section { display: block; }
 .guide-section h3 { margin: 0 0 3px; color: var(--signal-deep); font-family: "Nunito", sans-serif; font-size: .72rem; }

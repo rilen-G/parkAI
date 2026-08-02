@@ -6,6 +6,7 @@ interface Guidance {
   tips: string[]
   mayNotCount: string
   sprite: [column: number, row: number]
+  image?: string
 }
 
 const guidanceByCode: Record<string, Guidance> = {
@@ -32,6 +33,7 @@ const guidanceByCode: Record<string, Guidance> = {
     ],
     mayNotCount: 'Do not estimate from the center of the intersection. Confirm the curb-line distance on site before recording this rule.',
     sprite: [2, 0],
+    image: 'violation-examples/near-intersection.webp',
   },
   fire_station_driveway: {
     tips: [
@@ -48,6 +50,7 @@ const guidanceByCode: Record<string, Guidance> = {
     ],
     mayNotCount: 'A passing vehicle or one briefly held in traffic is not parked. Confirm the distance instead of relying on the photo alone.',
     sprite: [0, 1],
+    image: 'violation-examples/fire-hydrant.webp',
   },
   private_driveway: {
     tips: [
@@ -72,6 +75,7 @@ const guidanceByCode: Record<string, Guidance> = {
     ],
     mayNotCount: 'A sign facing another direction, outside its stated hours, or beyond its marked coverage may not apply to this vehicle.',
     sprite: [3, 1],
+    image: 'violation-examples/no-parking-sign.webp',
   },
 }
 
@@ -108,6 +112,7 @@ export function ViolationGuideSheet({ violation, onDismiss }: { violation: Parki
   }
   const [column, row] = guidance.sprite
   const imageTransform = `translate(${-(12.5 + column * 25)}%, ${-(25 + row * 50)}%)`
+  const dedicatedImageUrl = guidance.image ? `${import.meta.env.BASE_URL}${guidance.image}` : null
   const titleId = `violation-guide-${violation.code}`
   const finishClose = () => {
     closeTimerRef.current = null
@@ -145,8 +150,13 @@ export function ViolationGuideSheet({ violation, onDismiss }: { violation: Parki
         <button type="button" className="guide-close" onClick={requestClose} aria-label="Close rule explanation"><X /></button>
       </header>
 
-      <figure className="rule-example-media">
-        <img src={exampleImageUrl} alt={`Illustrative example of: ${violation.label}`} style={{ transform: imageTransform }} />
+      <figure className={`rule-example-media${dedicatedImageUrl ? ' standalone-media' : ''}`}>
+        <img
+          className={dedicatedImageUrl ? 'standalone-example' : undefined}
+          src={dedicatedImageUrl || exampleImageUrl}
+          alt={`Illustrative example of: ${violation.label}`}
+          style={dedicatedImageUrl ? undefined : { transform: imageTransform }}
+        />
       </figure>
 
       <div className="guide-sections">

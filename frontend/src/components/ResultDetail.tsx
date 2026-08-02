@@ -40,9 +40,9 @@ export function ResultDetail({ result, title = 'Scan complete', originalImageUrl
       <div><p className="result-context">{onBack ? 'Saved in your history' : 'Processing complete'}</p><h2 id="results-title">{title}</h2><span>{(result.processing.processing_time_ms / 1000).toFixed(1)} sec · {result.id.slice(0, 8)}</span></div>
     </div>
     {displayedOriginalImageUrl && <figure className="result-image"><img src={displayedOriginalImageUrl} alt="Original parking photo" decoding="async" /><figcaption><ImageIcon /> Original photo</figcaption></figure>}
-    <MetadataResult metadata={metadata} />
     <PlateResult result={result} />
     <ViolationResult violations={result.violations} />
+    <MetadataResult metadata={metadata} />
     {onNewScan && <button type="button" className="secondary new-capture" onClick={onNewScan}>Scan another image</button>}
   </section>
 }
