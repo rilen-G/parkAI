@@ -21,7 +21,7 @@ The vehicle check recognizes COCO `car`, `motorcycle`, `bus`, and `truck` classe
 
 Plate-detector percentages describe only the model's match for a candidate region. They are labeled **Detector match** in the interface and are not presented as proof that readable plate text exists.
 
-The checklist is grounded in Section 46 of the Philippine Land Transportation and Traffic Code (Republic Act No. 4136): parking in an intersection or crosswalk; within six metres of an intersection; near a fire-station driveway or fire hydrant; in front of a private driveway; double parking; and parking where an official sign prohibits it. Each saved selection includes its exact subsection and source link. Reviewer entries are not automated findings or final enforcement decisions; confirm the scene and applicable local ordinance first.
+The checklist is grounded in Sections 46 and 52 of the Philippine Land Transportation and Traffic Code (Republic Act No. 4136): parking in an intersection or crosswalk; within six metres of an intersection; near a fire-station driveway or fire hydrant; in front of a private driveway; double parking; parking where an official sign prohibits it; and parking on a sidewalk, path, or alley not intended for vehicular traffic or parking. Each saved selection includes its exact subsection and source link. Reviewer entries are not automated findings or final enforcement decisions; confirm the scene and applicable local ordinance first.
 
 ## Project structure
 
@@ -89,7 +89,7 @@ npm run build
 
 ## Sources
 
-- [Republic Act No. 4136, Section 46 — Parking prohibited in specified places](https://lawphil.net/statutes/repacts/ra1964/ra_4136_1964.html)
+- [Republic Act No. 4136, Sections 46 and 52 — Parking and sidewalk rules](https://lawphil.net/statutes/repacts/ra1964/ra_4136_1964.html)
 - [LTO Driving Fundamentals — Road and Traffic Rules](https://www.lto.gov.ph/wp-content/uploads/2023/09/RO102_CDE_Road_and_Traffic_Rules_Rules-on-the-road.pdf)
 
 Local governments may impose additional, location-specific parking rules and penalties; those are not inferred or quoted as national rules by this app.

@@ -45,7 +45,7 @@ export function ImageUploader({ file, preview, processing, completed, violations
           <button type="button" className="rule-example-button" disabled={processing} onClick={() => setGuideViolation(violation)} aria-label={`View example for ${violation.label}`}><span>View example</span></button>
         </div>)}
       </div>
-      <p className="violation-disclaimer"><a href="https://lawphil.net/statutes/repacts/ra1964/ra_4136_1964.html" target="_blank" rel="noreferrer">View parking rules (RA 4136, Sec. 46)</a></p>
+      <p className="violation-disclaimer"><a href="https://lawphil.net/statutes/repacts/ra1964/ra_4136_1964.html" target="_blank" rel="noreferrer">View parking rules (RA 4136, Secs. 46 and 52)</a></p>
       <ViolationGuideSheet violation={guideViolation} onDismiss={() => setGuideViolation(null)} />
     </section>}
 

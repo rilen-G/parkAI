@@ -77,6 +77,15 @@ const guidanceByCode: Record<string, Guidance> = {
     sprite: [3, 1],
     image: 'violation-examples/no-parking-sign.webp',
   },
+  sidewalk: {
+    tips: [
+      'The vehicle is parked on or along the pedestrian sidewalk or path, blocking the usable walking space.',
+      'Confirm that the area is not designed or authorized for vehicle traffic or parking.',
+    ],
+    mayNotCount: 'A driveway or a sidewalk segment specifically intended for vehicle access may not count. Confirm the boundary and any applicable local rule on site.',
+    sprite: [0, 0],
+    image: 'violation-examples/sidewalk.webp',
+  },
 }
 
 const exampleImageUrl = `${import.meta.env.BASE_URL}parking-rule-examples.webp`

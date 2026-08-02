@@ -39,9 +39,13 @@ def test_missing_or_malformed_exif():
     assert extract_metadata(image).gps_available is False
 
 
-def test_catalog_is_grounded_in_ra_4136_section_46():
-    assert len(PARKING_VIOLATIONS) == 8
-    assert all(item.legal_basis.startswith("RA 4136, Sec. 46") for item in PARKING_VIOLATIONS)
+def test_catalog_is_grounded_in_ra_4136_sections_46_and_52():
+    assert len(PARKING_VIOLATIONS) == 9
+    assert all(item.legal_basis.startswith("RA 4136, Sec. 46") for item in PARKING_VIOLATIONS[:-1])
+    sidewalk = selected_violations(["sidewalk"])[0]
+    assert sidewalk.legal_basis == "RA 4136, Sec. 52"
+    assert sidewalk.source_name == "Republic Act No. 4136, Section 52"
+    assert sidewalk.label == "Parked on a sidewalk/curb"
     assert selected_violations(["crosswalk", "double_parking"])[0].label == "Parked on a crosswalk"
     with pytest.raises(ValueError):
         selected_violations(["invented_rule"])
@@ -55,6 +59,7 @@ def test_catalog_endpoint_and_health():
         response = client.get("/api/parking-violations")
     assert response.status_code == 200
     assert response.json()[0]["code"] == "intersection"
+    assert any(item["code"] == "sidewalk" for item in response.json())
 
 
 def test_unsupported_and_missing_upload():

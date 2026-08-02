@@ -45,7 +45,7 @@ Develop and evaluate a phone-first application that assists a signed-in user in 
 - Detect and geometrically filter possible plate regions.
 - Extract plate text and conservatively validate selected Philippine plate layouts.
 - Preserve capture time, camera data, dimensions, and GPS coordinates when available.
-- Let the human reviewer record applicable choices grounded in Section 46 of Republic Act No. 4136.
+- Let the human reviewer record applicable choices grounded in Sections 46 and 52 of Republic Act No. 4136.
 - Store each result under the verified user's identity.
 - Restrict database rows and private evidence files to their owner.
 - Present clear confirmed, possible, vehicle-without-plate, and no-supported-vehicle outcomes.
@@ -62,7 +62,7 @@ Develop and evaluate a phone-first application that assists a signed-in user in 
 - OCR using the configured Fast Plate OCR model.
 - Confirmation of the configured `LLLNNNN` and `LLLNNN` plate layouts.
 - EXIF capture time, camera, orientation, dimensions, and complete GPS coordinates when present.
-- Human selection of eight national parking-rule choices from RA 4136, Section 46.
+- Human selection of nine national parking-rule choices from RA 4136, Sections 46 and 52.
 - Per-user private history using Supabase Postgres, Row Level Security, and private Storage.
 - A phone-first React PWA with Scan, History, and Settings views.
 
@@ -326,7 +326,7 @@ If secure history persistence fails, the image-processing response can still com
 
 ## 12. Human-recorded parking-rule catalog
 
-The checklist is grounded in [Republic Act No. 4136, Section 46](https://lawphil.net/statutes/repacts/ra1964/ra_4136_1964.html).
+The checklist is grounded in [Republic Act No. 4136, Sections 46 and 52](https://lawphil.net/statutes/repacts/ra1964/ra_4136_1964.html).
 
 | Code | Label | Legal basis | Required reviewer caution |
 |---|---|---|---|
@@ -338,6 +338,7 @@ The checklist is grounded in [Republic Act No. 4136, Section 46](https://lawphil
 | `private_driveway` | Blocked a private driveway | Sec. 46(f) | Confirm the driveway boundary. |
 | `double_parking` | Double parked | Sec. 46(g) | Confirm the curbside vehicle and roadway-side position. |
 | `no_parking_sign` | Parked where an official sign prohibits parking | Sec. 46(h) | Confirm the official sign and its coverage. |
+| `sidewalk` | Parked on a sidewalk/curb | Sec. 52 | Confirm the area is not intended for vehicle traffic or parking. |
 
 These are reviewer entries, not model predictions. Local governments may have additional rules and penalties that the application does not infer.
 

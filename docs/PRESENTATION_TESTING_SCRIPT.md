@@ -14,7 +14,7 @@ The demonstration should establish five things:
 
 1. The system accepts only a valid, authenticated user and a valid image.
 2. The image-processing pipeline does more than raw OCR: it checks the scene, filters and ranks plate candidates, validates OCR conservatively, and returns a cautious evidence state.
-3. The parking-rule selection is traceable human input grounded in RA 4136, Section 46, not a fabricated model prediction.
+3. The parking-rule selection is traceable human input grounded in RA 4136, Sections 46 and 52, not a fabricated model prediction.
 4. Results can be reopened from owner-specific private history.
 5. Negative, incomplete, and unavailable evidence is communicated honestly instead of being presented as certainty.
 
@@ -374,7 +374,7 @@ Because these responsibilities are separate, a vehicle-model failure does not di
 
 ### Why the human rule catalog is separate
 
-No spatial-rule or violation model participates in the request. The health response explicitly reports a violation model count of zero. The reviewer chooses from eight fixed RA 4136 Section 46 entries, and the backend rejects codes that are not in the catalog. This keeps the stored rule traceable and prevents the UI from implying automated legal judgment.
+No spatial-rule or violation model participates in the request. The health response explicitly reports a violation model count of zero. The reviewer chooses from nine fixed RA 4136 Sections 46 and 52 entries, and the backend rejects codes that are not in the catalog. This keeps the stored rule traceable and prevents the UI from implying automated legal judgment.
 
 ## 9. Limitations to state openly
 
@@ -399,7 +399,7 @@ No spatial-rule or violation model participates in the request. The health respo
 ### Legal and product limitations
 
 1. Parking violations are not automatically detected.
-2. The catalog covers eight national provisions from RA 4136 Section 46; it does not interpret every municipal ordinance, penalty, sign schedule, or enforcement exception.
+2. The catalog covers nine national provisions from RA 4136 Sections 46 and 52; it does not interpret every municipal ordinance, penalty, sign schedule, or enforcement exception.
 3. Four- and six-metre conditions cannot be reliably established from an ordinary single photograph; the reviewer must verify distance on site.
 4. The prototype does not identify a driver, look up a registered owner, issue a citation, or make a final enforcement decision.
 
@@ -436,7 +436,7 @@ No spatial-rule or violation model participates in the request. The health respo
 
 > Good day. This prototype is parkAI, a phone-first parking evidence and license-plate review application. Its purpose is to turn one parking-scene photograph into a structured, traceable record that the signed-in user can review later.
 >
-> I want to clarify the system boundary first. parkAI does not automatically accuse a vehicle of a parking violation. The computer-vision pipeline detects supported vehicle and plate evidence. The parking rule is selected by the human reviewer from a catalog grounded in Section 46 of Republic Act No. 4136. That design avoids presenting a legal judgment as if it came from the model.
+> I want to clarify the system boundary first. parkAI does not automatically accuse a vehicle of a parking violation. The computer-vision pipeline detects supported vehicle and plate evidence. The parking rule is selected by the human reviewer from a catalog grounded in Sections 46 and 52 of Republic Act No. 4136. That design avoids presenting a legal judgment as if it came from the model.
 
 ### Sign-in and readiness: 1:00-2:00
 
