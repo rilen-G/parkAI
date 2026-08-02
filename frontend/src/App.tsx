@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { CloudOff, Info, LoaderCircle, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { getHealth, getParkingViolations, processImage } from './services/api'
+import { hydrateLiveResultImages } from './services/history'
 import { supabase } from './services/supabase'
 import type { Health, ParkingViolation, Result } from './types/detection'
 import { AuthScreen } from './components/AuthScreen'
@@ -146,15 +147,20 @@ export default function App() {
   }
 
   const process = async () => {
-    if (!file || !session || processingRef.current) return
+    const selectedFile = file
+    if (!selectedFile || !session || processingRef.current) return
     const requestUserId = session.user.id
     processingRef.current = true
     setBusy(true); setError(null)
     try {
-      const nextResult = await processImage(file, session.access_token, selectedViolationCodes)
+      const nextResult = await processImage(selectedFile, session.access_token, selectedViolationCodes)
       if (activeUserIdRef.current !== requestUserId) return
       setResult(nextResult)
       setHistoryVersion(value => value + 1)
+      void hydrateLiveResultImages(nextResult, requestUserId, selectedFile).then(hydratedResult => {
+        if (activeUserIdRef.current !== requestUserId) return
+        setResult(current => current?.id === nextResult.id ? hydratedResult : current)
+      })
     } catch (cause) {
       if (activeUserIdRef.current === requestUserId) {
         setError(cause instanceof Error ? cause.message : 'Processing failed.')
@@ -203,7 +209,7 @@ export default function App() {
           {health && (!health.plate_model_loaded || !health.ocr_available || !health.vehicle_model_loaded) && <div className="alert warning" role="status"><Info /><span>{!health.plate_model_loaded ? 'License detection is unavailable. Check the backend model setup.' : !health.ocr_available ? 'OCR is unavailable. Plate detection and reviewer-entered violations will still be saved.' : 'Vehicle scene checking is unavailable. Plate scanning will still work.'}</span></div>}
           {parkingViolationsUnavailable && <div className="alert warning" role="status"><Info /><span>The parking checklist is unavailable. You can still scan the plate, but no observed rule can be attached until the service is restored.</span></div>}
           <ImageUploader file={file} preview={preview} processing={busy} completed={Boolean(result)} violations={parkingViolations} selectedViolationCodes={selectedViolationCodes} onFile={select} onViolationChange={toggleViolation} onProcess={process} onReset={reset} error={error} />
-          {result && <ResultDetail result={result} onNewScan={reset} />}
+          {result && <ResultDetail result={result} originalImageUrl={preview} onNewScan={reset} />}
         </section>}
         {activeTab === 'history' && <HistoryView refreshKey={historyVersion} onScan={() => changeTab('scan')} />}
         {activeTab === 'settings' && <SettingsView user={session.user} />}

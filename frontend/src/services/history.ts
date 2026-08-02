@@ -1,4 +1,4 @@
-import { evidenceBucket, supabase } from './supabase'
+import { evidenceBucket, supabase, supabaseConfigured } from './supabase'
 import type { Result } from '../types/detection'
 import type { DetectionRow, HistoryItem } from '../types/history'
 import { backendFileUrl } from './api'
@@ -9,6 +9,56 @@ const historyColumns = [
   'captured_at', 'latitude', 'longitude', 'exif_metadata', 'violations', 'model_results',
   'warnings', 'processed_at',
 ].join(',')
+
+const signedUrlLifetimeSeconds = 60 * 60
+
+function liveAssetPaths(userId: string, result: Result, file: File) {
+  const extension = file.type === 'image/png' ? 'png' : 'jpg'
+  const base = `${userId}/${result.id}`
+  return {
+    original: `${base}/original/${result.id}.${extension}`,
+    annotated: `${base}/annotated/${result.id}.jpg`,
+    crop: `${base}/crop/${result.id}.jpg`,
+  }
+}
+
+/**
+ * The process endpoint returns local /files paths for its immediate response.
+ * Resolve the same private Storage assets used by History so a phone does not
+ * depend on a frontend host proxy to display a newly completed scan.
+ */
+export async function hydrateLiveResultImages(result: Result, userId: string, file: File): Promise<Result> {
+  if (!supabaseConfigured) return result
+
+  const paths = liveAssetPaths(userId, result, file)
+  const requestedPaths = [paths.original, paths.annotated]
+  if (result.plate.crop_url) requestedPaths.push(paths.crop)
+
+  try {
+    const { data: signed, error } = await supabase.storage
+      .from(evidenceBucket)
+      .createSignedUrls(requestedPaths, signedUrlLifetimeSeconds)
+    if (error) return result
+
+    const urls = new Map<string, string>()
+    signed?.forEach(item => {
+      if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl)
+    })
+
+    return {
+      ...result,
+      original_image_url: urls.get(paths.original) || result.original_image_url,
+      annotated_image_url: urls.get(paths.annotated) || result.annotated_image_url,
+      plate: {
+        ...result.plate,
+        crop_url: result.plate.crop_url ? urls.get(paths.crop) || result.plate.crop_url : null,
+      },
+    }
+  } catch {
+    // The API response remains a usable fallback when private persistence is unavailable.
+    return result
+  }
+}
 
 function resultFromRow(row: DetectionRow, urls: Map<string, string>): Result {
   const legacyStorageCollision = row.original_image_path === row.annotated_image_path
@@ -92,7 +142,7 @@ export async function getHistory(): Promise<HistoryItem[]> {
   if (paths.length) {
     const { data: signed, error: signedError } = await supabase.storage
       .from(evidenceBucket)
-      .createSignedUrls(paths, 60 * 60)
+      .createSignedUrls(paths, signedUrlLifetimeSeconds)
     if (signedError) throw signedError
     signed?.forEach(item => {
       if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl)

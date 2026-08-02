@@ -5,8 +5,9 @@ import { MetadataResult } from './MetadataResult'
 import { PlateResult } from './PlateResult'
 import { ViolationResult } from './ViolationResult'
 
-export function ResultDetail({ result, title = 'Scan complete', onBack, onNewScan }: { result: Result; title?: string; onBack?: () => void; onNewScan?: () => void }) {
+export function ResultDetail({ result, title = 'Scan complete', originalImageUrl, onBack, onNewScan }: { result: Result; title?: string; originalImageUrl?: string | null; onBack?: () => void; onNewScan?: () => void }) {
   const shouldAutoScroll = Boolean(onNewScan)
+  const displayedOriginalImageUrl = originalImageUrl || result.original_image_url
 
   useEffect(() => {
     if (!shouldAutoScroll) return
@@ -24,7 +25,7 @@ export function ResultDetail({ result, title = 'Scan complete', onBack, onNewSca
       {onBack && <button type="button" className="round-button" onClick={onBack} aria-label="Back to history"><ArrowLeft /></button>}
       <div><p className="result-context">{onBack ? 'Saved in your history' : 'Processing complete'}</p><h2 id="results-title">{title}</h2><span>{(result.processing.processing_time_ms / 1000).toFixed(1)} sec · {result.id.slice(0, 8)}</span></div>
     </div>
-    {result.original_image_url && <figure className="result-image"><img src={result.original_image_url} alt="Original parking photo" decoding="async" /><figcaption><ImageIcon /> Original photo</figcaption></figure>}
+    {displayedOriginalImageUrl && <figure className="result-image"><img src={displayedOriginalImageUrl} alt="Original parking photo" decoding="async" /><figcaption><ImageIcon /> Original photo</figcaption></figure>}
     <PlateResult result={result} />
     <ViolationResult violations={result.violations} />
     <MetadataResult metadata={result.metadata} />
