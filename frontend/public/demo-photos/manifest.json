@@ -1,0 +1,166 @@
+{
+  "collection": "Philippines parking and street demo photos",
+  "source": "Wikimedia Commons",
+  "derivative": {
+    "width_px": 1920,
+    "metadata_reembedded_from_source": true,
+    "purpose": "parkAI demo and metadata-panel testing"
+  },
+  "photos": [
+    {
+      "file": "01-manila-santa-cruz-recto-avenue-04.jpg",
+      "location": "Escolta / Santa Cruz / Binondo, Manila",
+      "description": "Street and roadside parking scene near Escolta Street",
+      "author": "Judgefloro",
+      "license": "Public domain",
+      "source_page": "https://commons.wikimedia.org/wiki/File:00056jfSanta_Cruz_Recto_Avenue_Binondo_Streets_Manilafvf_04.JPG",
+      "exif": {
+        "captured_at": "2016-05-09T11:46:57",
+        "camera_make": "NIKON",
+        "camera_model": "COOLPIX AW100",
+        "gps": null
+      }
+    },
+    {
+      "file": "02-manila-santa-cruz-recto-avenue-04b.jpg",
+      "location": "Escolta / Santa Cruz / Binondo, Manila",
+      "description": "Street and roadside parking scene near Escolta Street",
+      "author": "Judgefloro",
+      "license": "Public domain",
+      "source_page": "https://commons.wikimedia.org/wiki/File:0103jfSanta_Cruz_Recto_Avenue_Binondo_Streets_Manilafvf_04.JPG",
+      "exif": {
+        "captured_at": "2016-05-09T11:50:53",
+        "camera_make": "NIKON",
+        "camera_model": "COOLPIX AW100",
+        "gps": null
+      }
+    },
+    {
+      "file": "03-manila-santa-cruz-recto-avenue-09.jpg",
+      "location": "Escolta / Santa Cruz / Binondo, Manila",
+      "description": "Street and roadside parking scene near Escolta Street",
+      "author": "Judgefloro",
+      "license": "Public domain",
+      "source_page": "https://commons.wikimedia.org/wiki/File:0103jfSanta_Cruz_Recto_Avenue_Binondo_Streets_Manilafvf_09.JPG",
+      "exif": {
+        "captured_at": "2016-05-09T11:51:42",
+        "camera_make": "NIKON",
+        "camera_model": "COOLPIX AW100",
+        "gps": null
+      }
+    },
+    {
+      "file": "04-manila-burke-street-escolta-01.jpg",
+      "location": "Burke Street / Escolta, Binondo, Manila",
+      "description": "Road scene looking north near the Escolta Street intersection",
+      "author": "Judgefloro",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Burke_Street_in_Manila_looking_north_near_the_Escolta_Street_intersection_-_1.jpg",
+      "exif": {
+        "captured_at": "2020-02-29T10:16:02",
+        "camera_make": "NIKON",
+        "camera_model": "COOLPIX AW100",
+        "gps": null
+      }
+    },
+    {
+      "file": "05-manila-burke-street-escolta-02.jpg",
+      "location": "Burke Street / Escolta, Binondo, Manila",
+      "description": "Road scene looking north near the Escolta Street intersection",
+      "author": "Judgefloro",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Burke_Street_in_Manila_looking_north_near_the_Escolta_Street_intersection_-_2.jpg",
+      "exif": {
+        "captured_at": "2020-02-29T10:16:00",
+        "camera_make": "NIKON",
+        "camera_model": "COOLPIX AW100",
+        "gps": null
+      }
+    },
+    {
+      "file": "06-camalig-albay-town-proper.jpg",
+      "location": "Camalig, Albay",
+      "description": "Town-proper street and roadside parking scene",
+      "author": "Ralff Nestor Nacor",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Camalig_Town_Proper,_Albay,_Dec_2025_(1).jpg",
+      "exif": {
+        "captured_at": "2025-12-15T03:23:54",
+        "camera_make": "motorola",
+        "camera_model": "moto g34 5G",
+        "gps": {
+          "latitude": 13.181509972222221,
+          "longitude": 123.655045,
+          "altitude_m": 181.6
+        }
+      }
+    },
+    {
+      "file": "07-intramuros-muralla-street-curve.jpg",
+      "location": "Muralla Street, Intramuros, Manila",
+      "description": "Curve along Muralla Street beside the Manila Bulletin headquarters",
+      "author": "Ramon FVelasquez",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Curve_along_Muralla_Street_beside_the_Manila_Bulletin_headquarters.jpg",
+      "exif": {
+        "captured_at": "2014-01-24T15:10:10",
+        "camera_make": "NIKON",
+        "camera_model": "COOLPIX AW100",
+        "gps": null
+      }
+    },
+    {
+      "file": "08-intramuros-baluarte-dilao.jpg",
+      "location": "Intramuros, Manila",
+      "description": "Baluarte de Dilao and the Intramuros street approach",
+      "author": "Ramon FVelasquez",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Intramurosjf0350_20.JPG",
+      "exif": {
+        "captured_at": "2014-01-24T14:53:32",
+        "camera_make": "NIKON",
+        "camera_model": "COOLPIX AW100",
+        "gps": null
+      }
+    },
+    {
+      "file": "09-intramuros-manila-bulletin-hq.jpg",
+      "location": "Intramuros, Manila",
+      "description": "Manila Bulletin headquarters and surrounding street",
+      "author": "Patrick Roque",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Manila_Bulletin_Headquarters_(Intramuros,_Manila;_2014-10-17).jpg",
+      "exif": {
+        "captured_at": "2014-10-17T12:49:25",
+        "camera_make": "SONY",
+        "camera_model": "DSC-HX5V",
+        "gps": null
+      }
+    },
+    {
+      "file": "10-street-motorcycle-parked.jpg",
+      "location": "Philippines street scene",
+      "description": "Motorcycle parked on the side of the street",
+      "author": "mycurrency.com",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Motorcycle_parked_on_the_side_of_the_street.jpg",
+      "exif": {
+        "captured_at": "2020-04-14T14:55:17",
+        "camera_make": "Apple",
+        "camera_model": "iPhone 7",
+        "gps": {
+          "latitude": 14.386269444444444,
+          "longitude": 120.94473333333333,
+          "altitude_m": 23.369432661717923
+        }
+      }
+    }
+  ]
+}

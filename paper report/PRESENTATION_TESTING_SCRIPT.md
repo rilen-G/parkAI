@@ -1,5 +1,7 @@
 # parkAI Prototype Testing Flow and Presentation Script
 
+> For the live presentation, use [DEMO_SCRIPT_QUICK.md](<DEMO_SCRIPT_QUICK.md>). This document is the detailed backup for preparation, technical questions, limitations, and evaluation planning.
+
 ## 1. The one-sentence explanation
 
 parkAI is a phone-first, human-in-the-loop parking evidence prototype: it verifies the signed-in user, extracts vehicle and license-plate evidence from a photograph, lets the reviewer record an observed parking rule, preserves available image metadata, and stores the result in the user's private history.
